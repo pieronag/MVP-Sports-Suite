@@ -259,7 +259,7 @@ test.describe("Torneo por grupos", () => {
       const card = page.locator("div", { hasText: "Copa E2E Grupos" }).filter({ has: page.getByTitle("Fixture") }).last();
       await card.getByTitle("Fixture").click({ timeout: 30_000 });
       await expect(page.getByText(/Grupo A/).first()).toBeVisible({ timeout: 20_000 }); // en la tarjeta del partido
-      await page.getByRole("button", { name: /posiciones/i }).first().click();
+      await page.getByRole("tab", { name: /posiciones/i }).click();
       await expect(page.getByText("Grupo A", { exact: true })).toBeVisible();
       await expect(page.getByText("Grupo B", { exact: true })).toBeVisible();
       expect(errors, errors.join("\n")).toEqual([]);
