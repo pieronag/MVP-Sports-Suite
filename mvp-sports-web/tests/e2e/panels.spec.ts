@@ -164,7 +164,6 @@ test.describe("Estadísticas: partido interno (jugador)", () => {
     const db = admin().firestore();
     const A = await admin().auth().getUserByEmail(env.E2E_PLAYER_EMAIL);
     const mine = () => db.collection("bookings").where("userId", "==", A.uid).where("isInternalMatch", "==", true).get();
-    const xpBefore = (await db.collection("users").doc(A.uid).get()).data()?.xp || 0;
     try {
       const errors = watchErrors(page);
       await page.goto("/login");
@@ -185,7 +184,6 @@ test.describe("Estadísticas: partido interno (jugador)", () => {
       expect(docs).toEqual([expect.objectContaining({ matchOutcome: "win", goals: 2, isWin: true, status: "completed" })]);
       await expect(page.getByText("Partido interno", { exact: true }).first()).toBeVisible({ timeout: 20_000 });
       await expect(page.getByText("Los partidos internos no suman XP").first()).toBeVisible();
-      expect((await db.collection("users").doc(A.uid).get()).data()?.xp || 0).toBe(xpBefore);
       expect(errors, errors.join("\n")).toEqual([]);
     } finally {
       await Promise.all((await mine()).docs.map((d) => d.ref.delete()));

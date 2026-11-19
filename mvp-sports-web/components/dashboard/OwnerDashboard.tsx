@@ -91,12 +91,12 @@ export default function OwnerDashboard() {
     };
     const revenueHistory = summary.byDay;
     const venuesDistribution = summary.byVenue;
-    const recentBookings = [...bookings].sort((a, b) => (b.start?.getTime() || 0) - (a.start?.getTime() || 0)).slice(0, 8);
+    const recentBookings = [...bookings].sort((a, b) => (b.start?.getTime() || 0) - (a.start?.getTime() || 0));
 
     const paymentBadge = (b: Booking) => { const label = bookingLabel(b); return { label, style: BADGE_STYLE[label] || 'bg-slate-500 text-white' }; };
     const matchesPaymentFilter = (b: Booking): boolean =>
         paymentFilter === 'all' ? true : paymentFilter === 'noshow' ? b.isNoShow : (b.payment === 'paid' && b.state !== 'cancelled' && !b.isNoShow);
-    const visibleBookings = recentBookings.filter(matchesPaymentFilter);
+    const visibleBookings = recentBookings.filter(matchesPaymentFilter).slice(0, 8);
 
     return (
         <div className="w-full space-y-6 pb-12 text-left relative animate-fadeIn">

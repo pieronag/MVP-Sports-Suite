@@ -40,26 +40,11 @@ export interface Booking {
 }
 
 export const bookingService = {
-    async getAvailableTimeSlots(tenantId: string, courtId: string, dateStr: string): Promise<string[]> {
-        let slots: string[] = [];
-        for (let i = 8; i < 24; i++) slots.push(`${i.toString().padStart(2, '0')}:00`);
-        try {
-            const tenantDocRef = doc(db, 'tenants', tenantId);
-            const tenantSnap = await getDoc(tenantDocRef);
-            if (!tenantSnap.exists()) return [];
-            slots = openHours(tenantSnap.data(), dateStr).slots;
-            if (!slots.length) return [];
-            // Horarios ocupados desde la proyección pública (bookings ya no es legible por jugadores)
-            const slotSnap = await getDoc(doc(db, 'court_slots', `${courtId}_${dateStr}`)).catch(() => null);
-            const occupiedTimes = Object.keys((slotSnap?.data() as any)?.taken || {});
-            return slots.filter(slot => !occupiedTimes.includes(slot));
-        } catch { return slots; }
-    },
-
     /** Horas ya tomadas de una cancha ese día (proyección pública court_slots; sin leer el recinto). */
     async getTakenTimes(courtId: string, dateStr: string): Promise<string[]> {
-        const snap = await getDoc(doc(db, 'court_slots', `${courtId}_${dateStr}`)).catch(() => null);
-        return Object.keys((snap?.data() as { taken?: Record<string, unknown> } | undefined)?.taken || {});
+        // Sin catch: si no se puede leer, la pantalla debe mostrar el error y no horas libres
+        const snap = await getDoc(doc(db, 'court_slots', `${courtId}_${dateStr}`));
+        return Object.keys((snap.data() as { taken?: Record<string, unknown> } | undefined)?.taken || {});
     },
 
     async createBooking(bookingData: Booking): Promise<string> {

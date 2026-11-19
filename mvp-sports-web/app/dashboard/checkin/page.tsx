@@ -75,11 +75,11 @@ export default function CheckInPage() {
   // Reservas del día operativo (06:00 a 05:59, hora de Chile)
   const load = useCallback(async (silent = false) => {
     if (!venueId) return;
-    if (!silent) setLoading(true);
+    if (!silent) { setLoading(true); setBookings([]); } // no mostrar reservas de otro recinto mientras carga
     try {
       const { from, to } = operatingDay();
-      const list = (await listBookings([venueId], { from, to })).filter(isReal).map((b): CheckinBooking => {
-        const start = b.start || new Date();
+      const list = (await listBookings([venueId], { from, to })).filter(isReal).filter((b) => !!b.start).map((b): CheckinBooking => {
+        const start = b.start as Date; // el filtro de abajo descarta las reservas sin hora
         return {
           id: b.id, clientName: b.clientName || "Jugador", courtName: b.courtName || "Cancha", sport: b.sport || b.raw.category || "",
           start, startTimeStr: b.startTime || chileHHMM(start), endTimeStr: b.endTime || null,
@@ -185,7 +185,7 @@ export default function CheckInPage() {
   const kpis = [
     { label: "Reservas del día", value: summary.counts.all, sub: formatCLP(summary.expected), icon: UserGroupIcon, tone: "text-slate-900 dark:text-white" },
     { label: "Ingresaron", value: summary.counts.in, sub: formatCLP(summary.collectedIn), icon: CheckmarkCircle02Icon, tone: "text-emerald-600 dark:text-emerald-400" },
-    { label: "Por llegar", value: summary.counts.pending, sub: "Pagadas, sin ingreso", icon: Clock01Icon, tone: "text-slate-900 dark:text-white" },
+    { label: "Por llegar", value: summary.counts.pending, sub: "Sin ingreso aún", icon: Clock01Icon, tone: "text-slate-900 dark:text-white" },
     { label: "No llegaron", value: summary.counts.noshow, sub: summary.lateToFlag ? `${summary.lateToFlag} por registrar` : "Al día", icon: Alert02Icon, tone: "text-red-600 dark:text-red-400" },
   ];
 

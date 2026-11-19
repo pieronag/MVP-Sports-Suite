@@ -3,6 +3,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { adminAuth as getAdminAuth, adminDb } from '@/services/server/firebase-admin';
 import { isSuperAdminCaller } from '@/services/server/server-auth';
 import { passwordIssue } from '@/utils/password';
+import { allowRequest } from '@/services/server/rateLimit';
 
 // Alta, cambio de contraseña y baja de dueños (solo superadmin).
 // La cuenta de acceso y su documento en users se crean y borran juntos en el servidor.
@@ -19,6 +20,7 @@ export async function POST(request: Request) {
   try {
     const caller = await isSuperAdminCaller(request);
     if (!caller) return NextResponse.json({ error: 'No autorizado.' }, { status: 401 });
+    if (!(await allowRequest(`owners_api_${caller.uid}`, 30, 60_000))) return NextResponse.json({ error: 'Demasiadas solicitudes. Intenta en un minuto.' }, { status: 429 });
 
     const body = await request.json().catch(() => ({}));
     const { action, password, uid } = body || {};
@@ -49,7 +51,14 @@ export async function POST(request: Request) {
 
     if (action === 'updatePassword') {
       if (!uid) return NextResponse.json({ error: 'Falta la cuenta.' }, { status: 400 });
+      // Solo cuentas de dueño: un admin no puede cambiar la clave de un superadmin ni de otro personal
+      const target = (await adminDb().collection('users').doc(String(uid)).get()).data();
+      if (!target || String(target.role || '').toLowerCase() !== 'owner') {
+        return NextResponse.json({ error: 'Solo se puede cambiar la contraseña de una cuenta de dueño.' }, { status: 409 });
+      }
       await getAdminAuth().updateUser(String(uid), { password: String(password) });
+      // Cierra las sesiones abiertas con la clave anterior
+      await getAdminAuth().revokeRefreshTokens(String(uid));
       return NextResponse.json({ success: true });
     }
 
@@ -59,7 +68,7 @@ export async function POST(request: Request) {
       if (id === caller.uid) return NextResponse.json({ error: 'No puedes eliminar tu propia cuenta.' }, { status: 409 });
       const db = adminDb();
       const target = (await db.collection('users').doc(id).get()).data();
-      if (target && String(target.role || '').toLowerCase() !== 'owner') return NextResponse.json({ error: 'Esta cuenta no es de un dueño.' }, { status: 409 });
+      if (!target || String(target.role || '').toLowerCase() !== 'owner') return NextResponse.json({ error: 'Esta cuenta no es de un dueño.' }, { status: 409 });
       // Con recintos a su nombre quedarían huérfanos: primero se reasignan o se eliminan los recintos
       const [byOwner, byOwners] = await Promise.all([
         db.collection('tenants').where('ownerId', '==', id).limit(1).get(),

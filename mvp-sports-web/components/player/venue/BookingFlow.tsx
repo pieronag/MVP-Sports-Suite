@@ -90,10 +90,11 @@ type Day = { date: string; day: number; label: string; month: string; closed: bo
 type Row = { time: string; courts: any[] };
 const PERIODS = [["manana", "Mañana"], ["tarde", "Tarde"], ["noche", "Noche"]] as const;
 
-export function TimeStep({ isDark, days, date, onDate, loading, hasCourts, rows, time, onTime, courtId, onCourt, priceOf, onBack, onNext }: {
+export function TimeStep({ isDark, days, date, onDate, loading, hasCourts, rows, time, onTime, courtId, onCourt, priceOf, onBack, onNext , loadError = false, onRetry }: {
   isDark: boolean; days: Day[]; date: string; onDate: (d: string) => void; loading: boolean; hasCourts: boolean;
   rows: Row[]; time: string | null; onTime: (t: string) => void; courtId: string | null; onCourt: (id: string) => void;
   priceOf: (time: string) => number; onBack: () => void; onNext: () => void;
+  loadError?: boolean; onRetry?: () => void;
 }) {
   const day = days.find((d) => d.date === date);
   const idx = days.findIndex((d) => d.date === date);
@@ -120,6 +121,11 @@ export function TimeStep({ isDark, days, date, onDate, loading, hasCourts, rows,
           <Empty isDark={isDark} text="El recinto está cerrado este día." action={idx < days.length - 1 ? { label: "Ver el día siguiente", onClick: () => onDate(days[idx + 1].date) } : undefined} />
         ) : !hasCourts ? (
           <Empty isDark={isDark} text="No hay canchas de este deporte por ahora." />
+        ) : loadError ? (
+          <div role="alert" className="py-6 text-center space-y-3">
+            <p className="text-[13px] font-semibold text-red-600 dark:text-red-400">No se pudo cargar la disponibilidad de este día.</p>
+            <button onClick={onRetry} className="px-5 h-11 rounded-md text-[12px] font-semibold bg-emerald-500 text-white">Reintentar</button>
+          </div>
         ) : loading ? (
           <div className="flex justify-center py-8" role="status" aria-label="Cargando horarios"><div className="w-6 h-6 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" /></div>
         ) : rows.length === 0 ? (

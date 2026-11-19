@@ -14,7 +14,10 @@ export function hoursUntilStart(booking: any, now: Date = new Date()): number | 
   const raw = booking.date;
   const date: Date | null = raw?.toDate ? raw.toDate() : raw ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(String(raw)) ? `${raw}T12:00:00Z` : raw) : null;
   if (!date || isNaN(date.getTime()) || !booking.startTime) return null;
-  return (chileWallClock(date, booking.startTime) - chileWallClock(now)) / 3_600_000;
+  const startHour = Number(String(booking.startTime).split(":")[0]);
+  // Un bloque de 00:00 a 05:59 pertenece al día operativo anterior y ocurre al día siguiente
+  const nextDay = startHour < 6 ? 24 * 3_600_000 : 0;
+  return (chileWallClock(date, booking.startTime) + nextDay - chileWallClock(now)) / 3_600_000;
 }
 
 // Instante de "fecha + hora" en America/Santiago (el offset cambia -03/-04 según horario de verano)

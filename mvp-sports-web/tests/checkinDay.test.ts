@@ -28,6 +28,12 @@ describe("checkinDay", () => {
     expect(canFlagNoShow(b({ checkIn: true }), at(21))).toBe(false);
   });
 
+  it("un bloque de madrugada (01:00) ocurre al día siguiente, no el mismo día", () => {
+    const late = b({ startTimeStr: "01:00" }); // operating day 2026-11-12 → 2026-11-13 01:00 Chile
+    expect(checkinState(late, chileDateTime("2026-11-12", 22, 0))).toBe("early");
+    expect(checkinState(late, chileDateTime("2026-11-13", 0, 50))).toBe("ready");
+  });
+
   it("explica por qué no puede ingresar", () => {
     expect(checkinBlocker(b(), at(19))).toBeNull();
     expect(checkinBlocker(b(), at(15))).toMatch(/18:00/);

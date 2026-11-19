@@ -36,7 +36,10 @@ export async function POST(request: Request) {
       if (status !== "active") await adminAuth().revokeRefreshTokens(uid).catch(() => undefined);
       results.push({ uid, ok: true });
     } catch (e) {
-      results.push({ uid, ok: false, error: e instanceof Error ? e.message : "Error" });
+      // Solo se devuelven mensajes deliberados; el error técnico queda en el servidor
+      console.error("Estado de usuario", uid, e);
+      const deliberate = e instanceof Error && /^Solo un superadmin/.test(e.message);
+      results.push({ uid, ok: false, error: deliberate ? e.message : "No se pudo cambiar el estado de esta cuenta." });
     }
   }
   const failed = results.filter((r) => !r.ok);

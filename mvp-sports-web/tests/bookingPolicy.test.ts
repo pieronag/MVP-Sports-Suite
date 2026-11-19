@@ -6,10 +6,14 @@ import { hoursUntilStart } from "@/utils/chileTime";
 const NOW = new Date("2026-10-11T15:00:00Z");
 const chileHHMM = (d: Date) =>
   new Intl.DateTimeFormat("en-GB", { timeZone: "America/Santiago", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(d);
-// Reserva que empieza `h` horas después de NOW (date = instante de inicio, startTime = hora de Chile)
+// Reserva que empieza `h` horas después de NOW. Como en la app, `date` es el día OPERATIVO:
+// un bloque de 00:00 a 05:59 pertenece al día anterior y ocurre al día siguiente.
 const startingIn = (h: number, extra: any = {}) => {
   const start = new Date(NOW.getTime() + h * 3_600_000);
-  return { date: start, startTime: chileHHMM(start), status: "confirmed", paymentStatus: "paid", ...extra };
+  const startTime = chileHHMM(start);
+  const early = Number(startTime.split(":")[0]) < 6;
+  const date = early ? new Date(start.getTime() - 86_400_000) : start;
+  return { date, startTime, status: "confirmed", paymentStatus: "paid", ...extra };
 };
 
 describe("hoursUntilStart", () => {

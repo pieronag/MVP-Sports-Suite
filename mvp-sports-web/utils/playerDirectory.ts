@@ -84,7 +84,7 @@ export const sportsOf = (rows: PlayerRow[]) => ["Todos", ...[...new Set(rows.map
 export function playersCsv(rows: PlayerRow[]) {
   const header = ["Nombre", "Email", "Rol", "Estado", "Strikes", "Deporte", "Posición", "OVR", "XP", "Nivel", "Partidos", "Ganados", "Perdidos", "% Victorias", "Goles", "Equipos", "Insignias", "Miembro desde"];
   // Evita que Excel interprete como fórmula un nombre que empiece con = + - @
-  const esc = (v: unknown) => { let s = String(v ?? ""); if (/^[=+\-@]/.test(s)) s = `'${s}`; return `"${s.replace(/"/g, '""')}"`; };
+  const esc = (v: unknown) => { let s = String(v ?? ""); if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`; return `"${s.replace(/"/g, '""')}"`; };
   const body = rows.map((u) => [
     u.name, u.email, u.captain ? "Capitán" : "Jugador", u.suspended ? "Suspendido" : "Activo", u.strikes, u.mainSport, u.position,
     u.ovr, u.xp, u.tier, u.stats.played, u.stats.won, u.stats.lost, `${u.winRate}%`, u.stats.goals, u.teams.join(" | "), u.badges.length,

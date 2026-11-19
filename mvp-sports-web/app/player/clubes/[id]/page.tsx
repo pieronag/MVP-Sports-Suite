@@ -36,6 +36,8 @@ export default function VenueDetailPage() {
   const [time, setTime] = useState<string | null>(null);
   const [courtId, setCourtId] = useState<string | null>(null);
   const [taken, setTaken] = useState<{ key: string; byCourt: Record<string, string[]> } | null>(null);
+  const [takenError, setTakenError] = useState(false);
+  const [takenRetry, setTakenRetry] = useState(0);
   const [showRules, setShowRules] = useState(false);
   const [gallery, setGallery] = useState<number | null>(null);
 
@@ -74,20 +76,21 @@ export default function VenueDetailPage() {
   useEffect(() => {
     if (step !== 2 || !sportCourts.length) return;
     let alive = true;
-    Promise.all(sportCourts.map((c) => bookingService.getTakenTimes(c.id, date).then((t) => [c.id, t] as const).catch(() => [c.id, [] as string[]] as const)))
-      .then((pairs) => { if (alive) setTaken({ key: takenKey, byCourt: Object.fromEntries(pairs) }); });
+    Promise.all(sportCourts.map((c) => bookingService.getTakenTimes(c.id, date).then((t) => [c.id, t] as const)))
+      .then((pairs) => { if (alive) { setTakenError(false); setTaken({ key: takenKey, byCourt: Object.fromEntries(pairs) }); } })
+      .catch((e) => { console.error("Disponibilidad", e); if (alive) setTakenError(true); });
     return () => { alive = false; };
-  }, [step, takenKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [step, takenKey, takenRetry]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const priceOf = (t: string) => (sport ? slotPrice(venue, sport, date, t) : 0);
   const minute = Math.floor(now.getTime() / 60_000); // los horarios que ya empezaron salen solos
-  const loadingTimes = step === 2 && sportCourts.length > 0 && taken?.key !== takenKey;
+  const loadingTimes = step === 2 && sportCourts.length > 0 && !takenError && taken?.key !== takenKey;
   const rows = useMemo(() => {
-    if (!venue || !sport || taken?.key !== takenKey) return [];
+    if (!venue || !sport || takenError || taken?.key !== takenKey) return [];
     const free = Object.fromEntries(sportCourts.map((c) => [c.id, freeTimes(venue, date, taken.byCourt[c.id] || [])]));
     // Sin tarifa publicada para esa hora no se ofrece (el pago la rechazaría)
     return timesWithCourts(sportCourts as any[], free, date, now).filter((r) => slotPrice(venue, sport, date, r.time) > 0);
-  }, [venue, sport, sportCourts, taken, takenKey, date, minute]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [venue, sport, sportCourts, taken, takenKey, takenError, date, minute]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pickSport = (s: string) => { setSport(s); setTime(null); setCourtId(null); setStep(2); };
   const pickDate = (d: string) => { setDate(d); setTime(null); setCourtId(null); };
@@ -147,6 +150,7 @@ export default function VenueDetailPage() {
         {step === 2 && sport && (
           <TimeStep isDark={isDark} days={days} date={date} onDate={pickDate} loading={loadingTimes} hasCourts={sportCourts.length > 0}
             rows={rows} time={stillFree ? time : null} onTime={pickTime} courtId={courtId} onCourt={setCourtId} priceOf={priceOf}
+            loadError={takenError} onRetry={() => setTakenRetry((n) => n + 1)}
             onBack={() => setStep(1)} onNext={() => setStep(3)} />
         )}
         {step === 3 && sport && time && court && (

@@ -35,6 +35,7 @@ export default function EstadisticasPage() {
   const [report, setReport] = useState<{ match: any | null } | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!uid) return;
@@ -75,7 +76,12 @@ export default function EstadisticasPage() {
       if (report.match?.id) await updateDoc(doc(db, "bookings", report.match.id), data);
       else await addDoc(collection(db, "bookings"), { ...data, userId: uid, sport, status: "completed", date: new Date(), isInternalMatch: true, tenantName: `PARTIDO INTERNO: ${teamName || "Mi equipo"}` });
       // El servidor recalcula a todos los que jugaron (los partidos internos no suman, pero sí ajustan las estadísticas de equipo)
-      await postApi("/api/players/recompute", { uids: [uid, ...((data as any).participantIds || [])] }).catch(() => undefined);
+      try {
+        await postApi("/api/players/recompute", { uids: [uid, ...((data as any).participantIds || [])] });
+      } catch (e) {
+        console.error("Recalcular estadísticas", e);
+        setNotice("Resultado guardado, pero las estadísticas no se actualizaron. Reintenta más tarde.");
+      }
       setReport(null);
       invalidate("bookings:"); // la lista de partidos tiene caché de 1 minuto
       await load();
@@ -109,6 +115,7 @@ export default function EstadisticasPage() {
       </div>
 
       <div className="px-5 pt-3 pb-8 space-y-5">
+        {notice && <p role="status" className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-[12px] font-semibold text-amber-700 dark:text-amber-300">{notice}</p>}
         <SectionPill label="Progreso" />
         <RankCard isDark={isDark} rank={rank} xp={xp} ovr={Number(p.ovr) || 0} />
         <SectionPill label="Datos físicos" />

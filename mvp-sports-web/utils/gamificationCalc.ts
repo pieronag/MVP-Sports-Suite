@@ -86,7 +86,7 @@ export function computeProgress(uid: string, user: any, bookings: any[], cfg: Ga
     if (b.sport) sports.add(norm(b.sport));
     const hour = Number(String(b.startTime || "").split(":")[0]);
     if (!isNaN(hour)) { if (hour >= 6 && hour < 12) st.morning++; if (hour >= 19) st.night++; }
-    if (start && [0, 6].includes(start.getDay())) st.weekend++;
+    if (start && ["Sat", "Sun"].includes(new Intl.DateTimeFormat("en-US", { timeZone: "America/Santiago", weekday: "short" }).format(start))) st.weekend++;
 
     const team = b.teamAssignments?.[uid];
     if (team === "A" || team === "B") {
