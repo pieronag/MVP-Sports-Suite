@@ -68,8 +68,20 @@ export async function POST(request: Request) {
       if (!byOwner.empty || !byOwners.empty) {
         return NextResponse.json({ error: 'Este dueño tiene recintos a su nombre. Reasígnalos o elimínalos antes, o suspende al dueño.' }, { status: 409 });
       }
-      await getAdminAuth().deleteUser(id).catch((e) => { if (e?.code !== 'auth/user-not-found') throw e; });
-      await db.collection('users').doc(id).delete();
+      // Todo o nada: se guarda una copia del documento, se borra, y si la cuenta de acceso no se puede
+      // borrar se restaura el documento. Así no queda un dueño con ficha y sin acceso, ni al revés.
+      const ref = db.collection('users').doc(id);
+      const snapshot = await ref.get();
+      const saved = snapshot.exists ? snapshot.data() : undefined;
+      await ref.delete();
+      try {
+        await getAdminAuth().deleteUser(id);
+      } catch (e: any) { // eslint-disable-line @typescript-eslint/no-explicit-any
+        if (e?.code !== 'auth/user-not-found') {
+          if (saved) await ref.set(saved);
+          throw e;
+        }
+      }
       return NextResponse.json({ success: true });
     }
 
