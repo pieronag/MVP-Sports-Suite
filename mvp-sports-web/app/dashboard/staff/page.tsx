@@ -1,12 +1,11 @@
 "use client";
 import PageTitle, { Accent } from "@/components/dashboard/PageTitle";
 import { getOwnedTenantsSnap } from "@/services/client/ownedTenants";
-import { postApi } from "@/services/client/apiClient";
+import { postApi, getApi } from "@/services/client/apiClient";
 import { HugeiconsIcon } from "@hugeicons/react";
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { db, auth } from '@/services/client/firebase';
-import { collection, getDocs, query, where} from 'firebase/firestore';
 import { updateStaffPassword } from './actions';
 import { auditService } from '@/services/client/auditService';
 import { TarjetaKpi } from '@/components/ui/DashboardWidgets';
@@ -132,43 +131,23 @@ export default function StaffPage() {
                 const snapVenues = await getOwnedTenantsSnap(user.uid);
                 const venuesData = snapVenues.docs.map(d => ({ id: d.id, ...d.data() } as Venue));
                 setVenues(venuesData);
-                let allStaff: StaffMember[] = [];
-                const promises = venuesData.map(async (v) => {
-                    const qStaffNew = query(collection(db, "staff"), where("tenantIds", "array-contains", v.id));
-                    const snapStaffNew = await getDocs(qStaffNew);
-                    const qStaffOld = query(collection(db, "staff"), where("tenantId", "==", v.id));
-                    const snapStaffOld = await getDocs(qStaffOld);
-                    const newDocs = snapStaffNew.docs.map(s => ({ id: s.id, ...s.data() } as StaffMember));
-                    const oldDocs = snapStaffOld.docs.map(s => { const data = s.data(); return { id: s.id, ...data, tenantIds: data.tenantIds || [data.tenantId] } as StaffMember; });
-                    return [...newDocs, ...oldDocs];
-                });
-                const staffArrays = await Promise.all(promises);
-                const uniqueStaffMap = new Map();
-                staffArrays.flat().forEach(s => uniqueStaffMap.set(s.id, s));
-                allStaff = Array.from(uniqueStaffMap.values());
-                setStaffList(allStaff);
+                setStaffList(await loadStaff());
             } catch { notify("Error al cargar datos", "error"); } finally { setLoading(false); }
         };
         initData();
     }, [user]);
 
+    // El personal se lee por el servidor: las reglas de Firestore no permiten listarlo por varios recintos
+    const loadStaff = async (): Promise<StaffMember[]> => {
+        const res = await getApi<{ staff: StaffMember[] }>('/api/staff');
+        return res.staff;
+    };
+
     const refetchAllStaff = async () => {
         if (!user?.uid) return;
         try {
-            const promises = venues.map(async (v) => {
-                const qStaffNew = query(collection(db, "staff"), where("tenantIds", "array-contains", v.id));
-                const snapStaffNew = await getDocs(qStaffNew);
-                const qStaffOld = query(collection(db, "staff"), where("tenantId", "==", v.id));
-                const snapStaffOld = await getDocs(qStaffOld);
-                const newDocs = snapStaffNew.docs.map(s => ({ id: s.id, ...s.data() } as StaffMember));
-                const oldDocs = snapStaffOld.docs.map(s => { const data = s.data(); return { id: s.id, ...data, tenantIds: data.tenantIds || [data.tenantId] } as StaffMember; });
-                return [...newDocs, ...oldDocs];
-            });
-            const staffArrays = await Promise.all(promises);
-            const uniqueStaffMap = new Map();
-            staffArrays.flat().forEach(s => uniqueStaffMap.set(s.id, s));
-            setStaffList(Array.from(uniqueStaffMap.values()));
-        } catch { }
+            setStaffList(await loadStaff());
+        } catch { notify("No pudimos actualizar la lista de personal. Recarga la página.", "error"); }
     };
 
     const handleOpenModal = (member?: StaffMember) => {

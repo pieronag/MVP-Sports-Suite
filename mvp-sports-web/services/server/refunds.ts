@@ -2,6 +2,7 @@ import "server-only";
 import { FieldValue } from "firebase-admin/firestore";
 import { adminDb } from "./firebase-admin";
 import { syncBooking } from "./bookingProjections";
+import { refundIdempotencyKey } from "@/utils/refundKey";
 
 // Token Mercado Pago del recinto (tenant_secrets) o de la plataforma (settings_private)
 async function resolveMercadoPagoToken(tenantId?: string): Promise<string | undefined> {
@@ -31,7 +32,7 @@ export async function refundPaymentRecord(paymentRecordId: string, reason: strin
     if (!accessToken) throw new Error("Recinto sin credenciales de Mercado Pago.");
     const resp = await fetch(`https://api.mercadopago.com/v1/payments/${pay.mercadopagoPaymentId}/refunds`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}`, "X-Idempotency-Key": `refund-full-${paymentRecordId}` },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}`, "X-Idempotency-Key": refundIdempotencyKey(`refund-full-${paymentRecordId}`, Number(pay.refundFailedAttempts || 0)) },
       body: JSON.stringify({}),
     });
     const data = await resp.json().catch(() => ({}));
@@ -43,6 +44,7 @@ export async function refundPaymentRecord(paymentRecordId: string, reason: strin
   }
   await ref.update({
     status: error ? "refund_failed" : "refunded",
+    ...(error ? { refundFailedAttempts: FieldValue.increment(1) } : {}),
     refundAmount: error ? 0 : Number(pay.amount) || 0,
     refundDetails: { type: error ? "FAILED_PHYSICAL_REFUND" : "REFUNDED", reason, error, mercadopagoRefundId },
     updatedAt: FieldValue.serverTimestamp(),
@@ -110,7 +112,7 @@ async function refundLocked(
       if (!accessToken) throw new Error("Recinto sin credenciales de Mercado Pago.");
       const resp = await fetch(`https://api.mercadopago.com/v1/payments/${mpPaymentId}/refunds`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}`, "X-Idempotency-Key": `refund-${bookingId}` },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}`, "X-Idempotency-Key": refundIdempotencyKey(`refund-${bookingId}`, Number(bookingData.refundFailedAttempts || 0)) },
         body: JSON.stringify({ amount: refundAmount }),
       });
       // Mercado Pago caído puede responder HTML: se lee el código de estado en vez de fallar al parsear
@@ -136,6 +138,7 @@ async function refundLocked(
     refundedAt: FieldValue.serverTimestamp(),
     refundDetails: result,
     cancelledAt: FieldValue.serverTimestamp(),
+    ...(failed ? { refundFailedAttempts: FieldValue.increment(1) } : {}),
     ...meta,
   });
   if (paymentDoc) {

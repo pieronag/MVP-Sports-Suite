@@ -26,6 +26,52 @@ export async function assertManagesVenues(callerUid: string, tenantIds: string[]
   return role;
 }
 
+// Recintos cuyo personal puede ver el que llama: la administración ve todos, el dueño los suyos y el
+// mánager los que tiene asignados. Las reglas de Firestore no permiten listar personal por varios recintos.
+async function venueIdsVisibleTo(callerUid: string): Promise<string[] | "all"> {
+  const db = adminDb();
+  const caller = (await db.collection("users").doc(callerUid).get()).data() || {};
+  const role = normalizeRole(caller.role);
+  if (isBlockedStatus(caller.status)) throw new StaffError("Tu cuenta está suspendida.", 403);
+  if (isPlatformAdmin(role)) return "all";
+  if (role === "owner") {
+    const [byOwner, byOwners] = await Promise.all([
+      db.collection("tenants").where("ownerId", "==", callerUid).get(),
+      db.collection("tenants").where("ownerIds", "array-contains", callerUid).get(),
+    ]);
+    return [...new Set([...byOwner.docs, ...byOwners.docs].map((d) => d.id))];
+  }
+  if (role === "manager") return [...new Set<string>([...(caller.tenantIds || []), caller.tenantId].filter(Boolean))];
+  throw new StaffError("No tienes permiso para ver el personal.", 403);
+}
+
+export interface StaffRow { id: string; uid: string; fullName: string; rut: string; jobTitle: string; email: string; phone: string; role: string; tenantIds: string[]; status: string }
+
+// Lista el personal de los recintos visibles para el que llama (sin contraseñas ni datos internos)
+export async function listStaffForCaller(callerUid: string): Promise<StaffRow[]> {
+  const db = adminDb();
+  const venues = await venueIdsVisibleTo(callerUid);
+  const snaps = venues === "all"
+    ? [await db.collection("staff").limit(1000).get()]
+    : await Promise.all(venues.flatMap((id) => [
+        db.collection("staff").where("tenantIds", "array-contains", id).get(),
+        db.collection("staff").where("tenantId", "==", id).get(),
+      ]));
+  const rows = new Map<string, StaffRow>();
+  for (const snap of snaps) {
+    for (const s of snap.docs) {
+      if (rows.has(s.id)) continue;
+      const d = s.data();
+      rows.set(s.id, {
+        id: s.id, uid: String(d.uid || ""), fullName: String(d.fullName || ""), rut: String(d.rut || ""),
+        jobTitle: String(d.jobTitle || ""), email: String(d.email || ""), phone: String(d.phone || ""),
+        role: String(d.role || ""), status: String(d.status || "active"), tenantIds: venuesOf(d),
+      });
+    }
+  }
+  return [...rows.values()];
+}
+
 const clean = (v: unknown, max = 120) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const venuesOf = (d: FirebaseFirestore.DocumentData | undefined) =>
   [...new Set<string>([...(d?.tenantIds || []), d?.tenantId].filter(Boolean))];

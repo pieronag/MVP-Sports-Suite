@@ -20,6 +20,7 @@ export default function PartidosChatPage() {
   const [challenge, setChallenge] = useState<Challenge | null>(null);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
   const [showCloseModal, setShowCloseModal] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -42,12 +43,13 @@ export default function PartidosChatPage() {
   const handleSend = async () => {
     if (!input.trim() || sending) return;
     setSending(true);
+    setSendError(null);
     try {
       await matchmakingService.sendMessage(challengeId, {
         senderId: uid, senderName: displayName, senderPhoto: photoURL, text: input.trim(),
       });
       setInput("");
-    } catch {}
+    } catch { setSendError("No se pudo enviar el mensaje. Tu texto sigue escrito; intenta de nuevo."); }
     finally { setSending(false); }
   };
 
@@ -120,6 +122,7 @@ export default function PartidosChatPage() {
 
       {/* Input */}
       <div className={`px-4 py-3 border-t ${isDark ? "border-white/6" : "border-slate-200"}`}>
+        {sendError && <p role="alert" className="text-[12px] font-semibold text-rose-500 mb-2">{sendError}</p>}
         <div className="flex gap-2">
           <input maxLength={1000} value={input} onChange={e => setInput(e.target.value)} onKeyDown={handleKeyDown} placeholder="Escribe un mensaje..."
             className={`flex-1 h-[46px] rounded-md px-4 text-[13px] font-medium outline-hidden border ${isDark ? "bg-[#0A101D] text-slate-100 border-white/6 placeholder-slate-500" : "bg-white text-slate-900 border-slate-200 placeholder-slate-400"}`} />

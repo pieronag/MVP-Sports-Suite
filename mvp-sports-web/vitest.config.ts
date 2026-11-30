@@ -14,6 +14,7 @@ export default defineConfig({
       '@/services/client/firebase': path.resolve(__dirname, './tests/__mocks__/firebase.ts'),
       '@/context/AuthContext': path.resolve(__dirname, './tests/__mocks__/AuthContext.tsx'),
       '@/components/ui/DashboardWidgets': path.resolve(__dirname, './tests/__mocks__/DashboardWidgets.tsx'),
+      'server-only': path.resolve(__dirname, './tests/__mocks__/server-only.ts'),
     },
   },
 });

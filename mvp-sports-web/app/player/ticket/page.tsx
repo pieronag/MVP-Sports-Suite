@@ -83,6 +83,7 @@ export default function TicketPage() {
   const [sharing, setSharing] = useState(false);
   const [showClaimModal, setShowClaimModal] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [shareError, setShareError] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -118,11 +119,13 @@ export default function TicketPage() {
   const handleShare = async () => {
     if (!booking) return;
     setSharing(true);
+    setShareError(null);
     try {
       const text = `*MVP SPORTS - TICKET*\n\n• Recinto: ${booking.tenantName}\n• Cancha: ${booking.courtName}\n• Fecha: ${displayDate}\n• Horario: ${booking.startTime} HRS\n• ID: ${bookingId}`;
       await navigator.clipboard.writeText(text);
       setCopied(true); setTimeout(() => setCopied(false), 2000);
-    } catch {} finally { setSharing(false); }
+    } catch { setShareError("No se pudo copiar. Anota el ID de reserva manualmente."); }
+    finally { setSharing(false); }
   };
 
   if (loading) {
@@ -350,6 +353,7 @@ export default function TicketPage() {
               </button>
               <button onClick={() => setShowClaimModal(false)} className={`h-12 px-5 rounded-md font-semibold text-[12px] transition-all active:scale-[0.98] ${isDark ? "bg-white/6 text-slate-300 hover:bg-white/10" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>Cerrar</button>
             </div>
+            {shareError && <p role="alert" className="px-5 pb-5 text-[12px] font-semibold text-rose-500">{shareError}</p>}
           </div>
         </div>
       )}

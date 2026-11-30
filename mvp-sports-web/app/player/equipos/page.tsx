@@ -51,7 +51,7 @@ export default function EquiposExplorePage() {
     if (!user) return;
     setLoading(true);
     try { const data = await teamService.getUserTeams(user.uid); setTeams(data); }
-    catch { }
+    catch { setFeedback({ type: "error", msg: "No pudimos cargar tus equipos. Revisa tu conexión e intenta de nuevo." }); }
     finally { setLoading(false); }
   };
 
@@ -63,7 +63,7 @@ export default function EquiposExplorePage() {
     try {
       await teamService.createTeam({ name: newTeamName.trim(), sport: newTeamSport, ownerId: user.uid });
       setShowCreateModal(false); setNewTeamName(""); fetchTeams();
-    } catch { }
+    } catch (e: unknown) { setFeedback({ type: "error", msg: e instanceof Error ? e.message : "No pudimos crear el equipo." }); }
     finally { setActionLoading(false); }
   };
 
