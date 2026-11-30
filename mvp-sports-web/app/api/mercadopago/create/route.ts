@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { verifyAuthedCaller } from "@/services/server/server-auth";
 import { readBody, docId } from "@/services/server/http";
-import { buildBookingCheckout, chargeCard, rejectionMessage, PaymentError } from "@/services/server/mercadopago";
+import { buildBookingCheckout, chargeCard, rejectionMessage, PaymentError, SLOT_TAKEN_MESSAGE } from "@/services/server/mercadopago";
 
 // Cobra una reserva con tarjeta (Checkout API / Card Payment Brick). El cliente envía qué quiere
 // reservar y el token de la tarjeta; el monto y los datos de la reserva se calculan en el servidor.
@@ -24,6 +24,9 @@ export async function POST(request: Request) {
       teamId: docId(body.teamId) || undefined,
     });
     const pay = await chargeCard({ uid: caller.uid, tenantId: docId(body.tenantId), ...checkout, card: body.card, payerEmail: caller.email, saveCard: !!body.saveCard });
+      if (pay.result === "slot_taken") {
+        return NextResponse.json({ ok: false, status: "slot_taken", error: SLOT_TAKEN_MESSAGE }, { status: 409 });
+      }
       if (pay.result !== "approved" && !pay.challenge) {
         return NextResponse.json({ ok: false, status: pay.status, error: rejectionMessage(pay.statusDetail) }, { status: 402 });
       }

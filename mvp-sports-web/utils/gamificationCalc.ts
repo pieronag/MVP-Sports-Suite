@@ -29,9 +29,13 @@ export const MAX_PER_MATCH = 15;
 const capPerMatch = (v: unknown) => Math.min(MAX_PER_MATCH, Math.max(0, Math.floor(Number(v) || 0)));
 const toDate = (d: any): Date | null => (d?.toDate ? d.toDate() : d ? new Date(d) : null);
 
-/** Puntos por acción para este jugador (la configuración por deporte se toma de su deporte principal). */
-export function xpValues(user: any, cfg: GamificationConfig) {
-  const ov = cfg.sportsOverrides[norm(user?.mainSport || "futbol")] || {};
+/**
+ * Puntos por acción. La configuración por deporte se toma del deporte de la reserva; el deporte principal
+ * del perfil (que el jugador edita libremente) solo es el respaldo cuando la reserva no dice deporte.
+ * Antes se tomaba siempre del perfil: cambiarlo a un deporte con más puntos recalculaba toda su experiencia.
+ */
+export function xpValues(user: any, cfg: GamificationConfig, sport?: string) {
+  const ov = cfg.sportsOverrides[norm(sport || user?.mainSport || "futbol")] || {};
   return {
     match: ov.xpPerMatch ?? cfg.xp.match, checkin: ov.xpPerCheckin ?? cfg.xp.checkin, win: ov.winXP ?? cfg.xp.win, loss: ov.lossXP ?? cfg.xp.loss,
     goal: ov.goalXP ?? cfg.xp.goal, assist: ov.assistXP ?? cfg.xp.assist, mvp: ov.xpPerMvp ?? cfg.xp.mvp, noShow: ov.xpPerNoShow ?? cfg.xp.noShow,
@@ -47,7 +51,7 @@ export type BookingXp =
  * La suma de las que cuentan, más el bono de logros, da su XP total.
  */
 export function bookingXp(b: any, uid: string, user: any, cfg: GamificationConfig): BookingXp {
-  const x = xpValues(user, cfg);
+  const x = xpValues(user, cfg, b.sport);
   const mine = b.userId === uid;
   if (b.status === "no-show" || b.paymentStatus === "no-show" || b.noShow === true) return { counts: false, xp: mine ? -x.noShow : 0, reason: "no-show" };
   if (b.status === "cancelled" || b.status === "rejected") return { counts: false, xp: 0, reason: "cancelled" };
@@ -69,10 +73,14 @@ export function bookingXp(b: any, uid: string, user: any, cfg: GamificationConfi
 export function computeProgress(uid: string, user: any, bookings: any[], cfg: GamificationConfig, now = Date.now()) {
   const st = { played: 0, won: 0, lost: 0, goals: 0, assists: 0, mvps: 0, checkins: 0, noShows: 0, morning: 0, night: 0, weekend: 0 };
   const sports = new Set<string>();
+  let xp = 0;
   for (const b of bookings) {
     const mine = b.userId === uid;
     const noShow = b.status === "no-show" || b.paymentStatus === "no-show" || b.noShow === true;
-    if (noShow) { if (mine) st.noShows++; continue; }
+    if (noShow) { if (mine) st.noShows++; }
+    // La experiencia de cada reserva (con los puntos de su deporte) la calcula bookingXp
+    xp += bookingXp(b, uid, user, cfg).xp;
+    if (noShow) continue;
     if (b.status === "cancelled" || b.status === "rejected") continue;
     const start = toDate(b.date);
     // Solo da experiencia lo verificado en un recinto: ingreso registrado por el personal (check-in).
@@ -99,10 +107,6 @@ export function computeProgress(uid: string, user: any, bookings: any[], cfg: Ga
     st.assists += capPerMatch(b.teamAssists?.[uid] ?? (mine ? b.assists : 0));
     if (b.mvpUserId === uid || (mine && b.isMVP && !b.mvpUserId)) st.mvps++;
   }
-
-  const x = xpValues(user, cfg);
-  let xp = st.played * x.match + st.checkins * x.checkin + st.won * x.win - st.lost * x.loss
-    + st.goals * x.goal + st.assists * x.assist + st.mvps * x.mvp - st.noShows * x.noShow;
 
   const created = toDate(user.createdAt);
   const loyal = created ? Math.max(0, Math.floor((now - created.getTime()) / (30 * 86_400_000))) : 0;

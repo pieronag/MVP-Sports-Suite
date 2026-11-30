@@ -8,6 +8,7 @@ import { chileDateTime } from "@/utils/chileTime";
 import { isWithinOpenHours } from "@/utils/venueSchedule";
 import { courtBlockedAt } from "@/utils/courtAvailability";
 import { syncBooking } from "@/services/server/bookingProjections";
+import { refundPaymentRecord } from "@/services/server/refunds";
 import { adminDb } from "@/services/server/firebase-admin";
 import { resolveMercadoPagoToken } from "@/services/server/tenant-secrets";
 import { commitRegistration } from "@/services/server/tournaments";
@@ -313,7 +314,37 @@ export async function fetchMercadoPagoPayment(paymentId: string, tenantId: strin
   return resp.json();
 }
 
-export type SettleResult = "approved" | "pending" | "rejected" | "mismatch" | "not_found";
+export type SettleResult = "approved" | "pending" | "rejected" | "mismatch" | "not_found" | "slot_taken";
+
+export const SLOT_TAKEN_MESSAGE = "Otro jugador reservó ese horario mientras pagabas. Te devolvimos el pago completo.";
+
+const INACTIVE_BOOKING = ["cancelled", "rejected", "no-show"];
+const isActiveBooking = (b: FirebaseFirestore.DocumentData | undefined) =>
+  !!b && !INACTIVE_BOOKING.includes(b.status) && b.noShow !== true;
+const toMillis = (d: unknown): number => {
+  const v = d as { toMillis?: () => number } | null;
+  return typeof v?.toMillis === "function" ? v.toMillis() : new Date(d as string | number | Date).getTime();
+};
+
+/**
+ * Candado por bloque (`slot_locks/{cancha}_{inicio}`), leído dentro de la transacción del pago: dos pagos del
+ * mismo bloque chocan en el mismo documento y Firestore reintenta el segundo, que ya ve el bloque tomado.
+ * El candado no se libera al cancelar: si la reserva que lo tiene ya no está activa, se reutiliza.
+ * También mira las reservas del bloque, por las creadas antes de existir los candados.
+ */
+async function claimSlot(tx: FirebaseFirestore.Transaction, bookingId: string, pb: FirebaseFirestore.DocumentData) {
+  const db = adminDb();
+  const lockRef = db.collection("slot_locks").doc(`${pb.courtId}_${toMillis(pb.date)}`);
+  const [lock, sameSlot] = await Promise.all([
+    tx.get(lockRef),
+    tx.get(db.collection("bookings").where("courtId", "==", pb.courtId).where("date", "==", pb.date)),
+  ]);
+  const holder = lock.exists ? String(lock.data()?.bookingId || "") : "";
+  const holderSnap = holder && holder !== bookingId ? await tx.get(db.collection("bookings").doc(holder)) : null;
+  const rival = sameSlot.docs.find((d) => d.id !== bookingId && isActiveBooking(d.data()));
+  const takenBy = holderSnap && isActiveBooking(holderSnap.data()) ? holder : rival?.id || null;
+  return { free: !takenBy, takenBy, lockRef };
+}
 
 // Verifica el pago contra MP y, si corresponde, confirma la reserva. Idempotente.
 export async function settlePayment(paymentRecordId: string, mpPaymentId: string): Promise<{ result: SettleResult; returnUrl?: string }> {
@@ -341,13 +372,22 @@ export async function settlePayment(paymentRecordId: string, mpPaymentId: string
   }
 
   // Firestore exige todas las lecturas antes de cualquier escritura en la transacción
-  await db.runTransaction(async (tx) => {
+  const outcome = await db.runTransaction(async (tx): Promise<"ok" | "slot_taken"> => {
     const fresh = await tx.get(payRef);
-    if (fresh.data()?.status === "approved") return;
+    if (fresh.data()?.status === "approved") return "ok";
+    if (fresh.data()?.status === "slot_taken") return "slot_taken";
     const data = fresh.data()!;
     const couponId = data.pendingBookingData?.couponId;
     const cRef = couponId ? db.collection("coupons").doc(couponId) : null;
     const coupon = cRef ? await tx.get(cRef) : null;
+
+    // Reserva doble: la disponibilidad se revisó al iniciar el pago, pero dos jugadores pueden pagar el mismo
+    // bloque a la vez. Se vuelve a revisar aquí, dentro de la transacción, con un candado por bloque.
+    const slot = data.bookingId && data.pendingBookingData ? await claimSlot(tx, String(data.bookingId), data.pendingBookingData) : null;
+    if (slot && !slot.free) {
+      tx.update(payRef, { status: "slot_taken", mercadopagoPaymentId: String(mpPaymentId), slotTakenBy: slot.takenBy, slotTakenAt: new Date() });
+      return "slot_taken";
+    }
 
     // Inscripción a torneo: lee y escribe (sus lecturas siguen antes de las escrituras de abajo)
     if (data.pendingRegistration) {
@@ -357,6 +397,7 @@ export async function settlePayment(paymentRecordId: string, mpPaymentId: string
       await commitEnrollment(tx, data.pendingEnrollment, { paymentStatus: "paid", method: "mercadopago", paymentRecordId }, false);
     }
     tx.update(payRef, { status: "approved", mercadopagoPaymentId: String(mpPaymentId), approvedAt: new Date() });
+    if (slot) tx.set(slot.lockRef, { bookingId: String(data.bookingId), courtId: data.pendingBookingData.courtId, date: data.pendingBookingData.date, lockedAt: new Date() });
     if (data.bookingId && data.pendingBookingData) {
       tx.set(db.collection("bookings").doc(data.bookingId), {
         ...data.pendingBookingData,
@@ -369,7 +410,13 @@ export async function settlePayment(paymentRecordId: string, mpPaymentId: string
       });
     }
     if (cRef && coupon?.exists) { const n = couponUses(coupon.data()) + 1; tx.update(cRef, { uses: n, usedCount: n }); }
+    return "ok";
   });
+  if (outcome === "slot_taken") {
+    // El dinero ya se cobró: se devuelve completo y el jugador ve que el horario se tomó
+    await refundPaymentRecord(paymentRecordId, "slot_taken");
+    return { result: "slot_taken", returnUrl: pay.returnUrl };
+  }
   if (pay.bookingId) await syncBooking(String(pay.bookingId)).catch((e) => console.error("syncBooking", e));
   // Avisos al jugador (nunca bloquean la confirmación del pago)
   const pb = pay.pendingBookingData;

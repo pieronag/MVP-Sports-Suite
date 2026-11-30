@@ -16,6 +16,40 @@ async function resolveMercadoPagoToken(tenantId?: string): Promise<string | unde
 
 export class RefundBusyError extends Error {}
 
+/**
+ * Devuelve el 100% de un pago aprobado que no llegó a crear una reserva (por ejemplo, el bloque lo tomó
+ * otro jugador mientras este pagaba). Deja el pago `refunded` o `refund_failed` para reintentarlo a mano.
+ */
+export async function refundPaymentRecord(paymentRecordId: string, reason: string): Promise<{ ok: boolean; error: string | null }> {
+  const ref = adminDb().collection("payments").doc(paymentRecordId);
+  const pay = (await ref.get()).data();
+  if (!pay?.mercadopagoPaymentId) return { ok: false, error: "Pago sin id de Mercado Pago" };
+  let error: string | null = null;
+  let mercadopagoRefundId: unknown = null;
+  try {
+    const accessToken = await resolveMercadoPagoToken(pay.tenantId);
+    if (!accessToken) throw new Error("Recinto sin credenciales de Mercado Pago.");
+    const resp = await fetch(`https://api.mercadopago.com/v1/payments/${pay.mercadopagoPaymentId}/refunds`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}`, "X-Idempotency-Key": `refund-full-${paymentRecordId}` },
+      body: JSON.stringify({}),
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw new Error(data?.message || `Mercado Pago respondió ${resp.status}`);
+    mercadopagoRefundId = data.id ?? null;
+  } catch (e) {
+    error = e instanceof Error ? e.message : String(e);
+    console.error("Reembolso total", paymentRecordId, error);
+  }
+  await ref.update({
+    status: error ? "refund_failed" : "refunded",
+    refundAmount: error ? 0 : Number(pay.amount) || 0,
+    refundDetails: { type: error ? "FAILED_PHYSICAL_REFUND" : "REFUNDED", reason, error, mercadopagoRefundId },
+    updatedAt: FieldValue.serverTimestamp(),
+  });
+  return { ok: !error, error };
+}
+
 export interface RefundOutcome { ok: boolean; refundAmount: number; fee: number; error: string | null }
 
 /**

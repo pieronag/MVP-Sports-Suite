@@ -11,7 +11,7 @@ import { MatchReportSheet } from "@/components/player/stats/MatchReportSheet";
 import { usePlayer } from "@/context/PlayerContext";
 import { useNow } from "@/hooks/useNow";
 import { db } from "@/services/client/firebase";
-import { postApi } from "@/services/client/apiClient";
+import { postApi, ApiError } from "@/services/client/apiClient";
 import { cached, invalidate } from "@/services/client/player/cache";
 import { bookingService, type Booking } from "@/services/client/player/bookingService";
 import { normalizeSettings, xpValues } from "@/utils/gamificationCalc";
@@ -72,22 +72,31 @@ export default function EstadisticasPage() {
     setSaving(true); setSaveError(null);
     try {
       const sport = report.match?.sport || "Fútbol";
-      const data = reportPayload(draft, uid, sport, names, mvpUserId);
-      if (report.match?.id) await updateDoc(doc(db, "bookings", report.match.id), data);
-      else await addDoc(collection(db, "bookings"), { ...data, userId: uid, sport, status: "completed", date: new Date(), isInternalMatch: true, tenantName: `PARTIDO INTERNO: ${teamName || "Mi equipo"}` });
-      // El servidor recalcula a todos los que jugaron (los partidos internos no suman, pero sí ajustan las estadísticas de equipo)
-      try {
-        await postApi("/api/players/recompute", { uids: [uid, ...((data as any).participantIds || [])] });
-      } catch (e) {
-        console.error("Recalcular estadísticas", e);
-        setNotice("Resultado guardado, pero las estadísticas no se actualizaron. Reintenta más tarde.");
+      const match = report.match;
+      if (match?.id && !match.isInternalMatch) {
+        // Reserva real: da XP a todos los que jugaron, así que la valida y guarda el servidor (que también recalcula)
+        const res = await postApi<{ statsUpdated?: boolean }>("/api/bookings/result", { bookingId: match.id, draft, names, mvpUserId });
+        if (res.statsUpdated === false) setNotice("Resultado guardado, pero las estadísticas no se actualizaron. Reintenta más tarde.");
+      } else {
+        // Partido interno: no da XP; lo guarda el propio jugador
+        const data = reportPayload(draft, uid, sport, names, mvpUserId);
+        if (match?.id) await updateDoc(doc(db, "bookings", match.id), data);
+        else await addDoc(collection(db, "bookings"), { ...data, userId: uid, sport, status: "completed", date: new Date(), isInternalMatch: true, tenantName: `PARTIDO INTERNO: ${teamName || "Mi equipo"}` });
+        try {
+          await postApi("/api/players/recompute", { uids: [uid] });
+        } catch (e) {
+          console.error("Recalcular estadísticas", e);
+          setNotice("Resultado guardado, pero las estadísticas no se actualizaron. Reintenta más tarde.");
+        }
       }
       setReport(null);
       invalidate("bookings:"); // la lista de partidos tiene caché de 1 minuto
       await load();
     } catch (e) {
       console.error("Guardar resultado", e);
-      setSaveError((e as { code?: string })?.code === "permission-denied" ? "No puedes anotar el resultado de este partido." : "No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.");
+      setSaveError(e instanceof ApiError && e.status < 500 ? e.message
+        : (e as { code?: string })?.code === "permission-denied" ? "No puedes anotar el resultado de este partido."
+        : "No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.");
     } finally {
       setSaving(false);
     }

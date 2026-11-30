@@ -19,7 +19,8 @@ export async function GET(request: NextRequest) {
     const target = returnUrl || fallbackUrl;
     if (result === "approved") return NextResponse.redirect(target);
     if (result === "pending") return NextResponse.redirect(withParam(fallbackUrl, "payment", "pending"));
-    if (result === "not_found") return NextResponse.redirect(withParam(fallbackUrl, "error", "payment_not_found"));
+    if (result === "slot_taken") return NextResponse.redirect(withParam(fallbackUrl, "error", "slot_taken"));
+    if (result === "not_found")return NextResponse.redirect(withParam(fallbackUrl, "error", "payment_not_found"));
     return NextResponse.redirect(withParam(fallbackUrl, "error", "rejected"));
   } catch (error) {
     console.error("MercadoPago Commit Error:", error);

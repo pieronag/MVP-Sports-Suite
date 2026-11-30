@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { adminDb } from "@/services/server/firebase-admin";
 import { verifyAuthedCaller } from "@/services/server/server-auth";
-import { settlePayment, rejectionMessage, fetchMercadoPagoPayment } from "@/services/server/mercadopago";
+import { settlePayment, rejectionMessage, fetchMercadoPagoPayment, SLOT_TAKEN_MESSAGE } from "@/services/server/mercadopago";
 
 // Estado de un pago con tarjeta (tras el desafío 3D Secure o un pago en revisión). Solo el dueño del pago.
 export async function GET(request: Request) {
@@ -14,6 +14,7 @@ export async function GET(request: Request) {
   if (!pay.mercadopagoPaymentId) return NextResponse.json({ ok: false, status: pay.status });
   const settled = await settlePayment(pid, String(pay.mercadopagoPaymentId));
   if (settled.result === "approved") return NextResponse.json({ ok: true, status: "approved", returnUrl: settled.returnUrl });
+  if (settled.result === "slot_taken") return NextResponse.json({ ok: false, status: "slot_taken", error: SLOT_TAKEN_MESSAGE });
   const mp = await fetchMercadoPagoPayment(String(pay.mercadopagoPaymentId), pay.tenantId).catch(() => null);
   return NextResponse.json({ ok: false, status: mp?.status || pay.status, error: settled.result === "rejected" ? rejectionMessage(mp?.status_detail) : null });
 }
