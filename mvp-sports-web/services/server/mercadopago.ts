@@ -181,6 +181,20 @@ export interface CardData {
   installments?: number;
 }
 
+// GET/POST a Mercado Pago que falla de verdad: antes un corte de red o un 5xx se leía como "sin cliente" o
+// "sin tarjetas", y el jugador veía un formulario vacío en vez de un aviso de que no se pudo consultar.
+async function mpJson(url: string, init: RequestInit, what: string): Promise<any> {
+  let resp: Response;
+  try { resp = await fetch(url, init); }
+  catch (e) { console.error(`MP ${what}: sin conexión`, e); throw new PaymentError("No pudimos conectar con Mercado Pago. Intenta de nuevo.", 503); }
+  const body = await resp.json().catch(() => null);
+  if (!resp.ok) {
+    console.error(`MP ${what}`, resp.status, JSON.stringify(body?.message || body?.error || "").slice(0, 300));
+    throw new PaymentError("Mercado Pago no respondió correctamente. Intenta de nuevo.", 502);
+  }
+  return body;
+}
+
 // Cliente de Mercado Pago del jugador para este recinto (para tarjetas guardadas)
 async function mpCustomerId(accessToken: string, tenantId: string, uid: string, email: string, create: boolean): Promise<string | null> {
   const db = adminDb();
@@ -189,10 +203,10 @@ async function mpCustomerId(accessToken: string, tenantId: string, uid: string, 
   if (saved) return saved;
   if (!email) return null;
   const headers = { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` };
-  const found = await fetch(`${MP_API}/v1/customers/search?email=${encodeURIComponent(email)}`, { headers }).then((r) => r.json()).catch(() => null);
+  const found = await mpJson(`${MP_API}/v1/customers/search?email=${encodeURIComponent(email)}`, { headers }, "buscar cliente");
   let id: string | null = found?.results?.[0]?.id || null;
   if (!id && create) {
-    const made = await fetch(`${MP_API}/v1/customers`, { method: "POST", headers, body: JSON.stringify({ email }) }).then((r) => r.json()).catch(() => null);
+    const made = await mpJson(`${MP_API}/v1/customers`, { method: "POST", headers, body: JSON.stringify({ email }) }, "crear cliente");
     id = made?.id || null;
   }
   if (id) await ref.set({ customerId: id, uid, tenantId, updatedAt: new Date() }, { merge: true });
@@ -210,7 +224,7 @@ export async function getCardSetup(uid: string, email: string, tenantId: string)
   const customerId = await mpCustomerId(accessToken, tenantId, uid, email, false);
   let cardsIds: string[] = [];
   if (customerId) {
-    const cards = await fetch(`${MP_API}/v1/customers/${customerId}/cards`, { headers: { Authorization: `Bearer ${accessToken}` } }).then((r) => r.json()).catch(() => []);
+    const cards = await mpJson(`${MP_API}/v1/customers/${customerId}/cards`, { headers: { Authorization: `Bearer ${accessToken}` } }, "tarjetas guardadas");
     if (Array.isArray(cards)) cardsIds = cards.map((c: any) => String(c.id));
   }
   // RUT del perfil (Ajustes) para precargarlo en el Brick: sin puntos ni guion
@@ -223,7 +237,8 @@ export async function getCardSetup(uid: string, email: string, tenantId: string)
 const testAccountCache = new Map<string, boolean>();
 async function isTestSeller(accessToken: string): Promise<boolean> {
   if (testAccountCache.has(accessToken)) return testAccountCache.get(accessToken)!;
-  const me: any = await fetch(`${MP_API}/users/me`, { headers: { Authorization: `Bearer ${accessToken}` } }).then((r) => r.json()).catch(() => null);
+  // Si no se puede consultar, no se guarda en caché: se reintenta en el próximo pago
+  const me: any = await mpJson(`${MP_API}/users/me`, { headers: { Authorization: `Bearer ${accessToken}` } }, "cuenta del vendedor");
   const isTest = Array.isArray(me?.tags) && me.tags.includes("test_user");
   console.info("MP vendedor", JSON.stringify({ id: me?.id, test: isTest, site: me?.site_id }));
   testAccountCache.set(accessToken, isTest);
@@ -242,7 +257,9 @@ export async function chargeCard(params: Parameters<typeof createPaymentRecord>[
     params = { ...params, payerEmail: process.env.MP_TEST_PAYER_EMAIL || `test_user_${params.uid.slice(0, 8).toLowerCase()}@testuser.com`, saveCard: false };
   }
   const customerId = params.saveCard || params.card.token
-    ? await mpCustomerId(accessToken, params.tenantId, params.uid, params.payerEmail, !!params.saveCard).catch(() => null)
+    // Sin cliente igual se puede cobrar (solo no se guarda la tarjeta): se registra y se sigue
+    ? await mpCustomerId(accessToken, params.tenantId, params.uid, params.payerEmail, !!params.saveCard)
+        .catch((e) => { console.warn("MP cliente no disponible; se cobra sin guardar tarjeta", e?.message); return null; })
     : null;
 
   const resp = await fetch(`${MP_API}/v1/payments`, {
@@ -276,7 +293,8 @@ export async function chargeCard(params: Parameters<typeof createPaymentRecord>[
     await fetch(`${MP_API}/v1/customers/${customerId}/cards`, {
       method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
       body: JSON.stringify({ token: params.card.token }),
-    }).catch(() => undefined);
+    }).then((r) => { if (!r.ok) console.warn("MP guardar tarjeta", r.status); })
+      .catch((e) => console.warn("MP guardar tarjeta: sin conexión", e?.message));
   }
 
   const settled = await settlePayment(payRef.id, String(mp.id));

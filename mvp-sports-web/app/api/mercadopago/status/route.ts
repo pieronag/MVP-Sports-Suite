@@ -15,6 +15,9 @@ export async function GET(request: Request) {
   const settled = await settlePayment(pid, String(pay.mercadopagoPaymentId));
   if (settled.result === "approved") return NextResponse.json({ ok: true, status: "approved", returnUrl: settled.returnUrl });
   if (settled.result === "slot_taken") return NextResponse.json({ ok: false, status: "slot_taken", error: SLOT_TAKEN_MESSAGE });
-  const mp = await fetchMercadoPagoPayment(String(pay.mercadopagoPaymentId), pay.tenantId).catch(() => null);
+  const mp = await fetchMercadoPagoPayment(String(pay.mercadopagoPaymentId), pay.tenantId).catch((e) => { console.error("MP status: no se pudo leer el pago", pid, e?.message); return null; });
+  if (!mp && settled.result !== "rejected") {
+    return NextResponse.json({ ok: false, status: "unknown", error: "No pudimos confirmar el pago con Mercado Pago. Revisa en unos minutos en Mis reservas antes de volver a pagar." }, { status: 503 });
+  }
   return NextResponse.json({ ok: false, status: mp?.status || pay.status, error: settled.result === "rejected" ? rejectionMessage(mp?.status_detail) : null });
 }
