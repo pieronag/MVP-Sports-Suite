@@ -25,6 +25,7 @@ import {
     TrophyIcon,
 } from '@hugeicons/core-free-icons';
 import { PanelGlass, TarjetaKpi } from '@/components/ui/DashboardWidgets';
+import { csvCell } from "@/utils/csv";
 // jsPDF (~400 KB) se carga solo al exportar
 const loadPdf = async () => {
     const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')]);
@@ -237,7 +238,7 @@ export default function FinancePage() {
             String(t.amount),
             t.label,
         ]);
-        const csv = [header, ...rows].map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\n');
+        const csv = [header, ...rows].map(r => r.map(csvCell).join(';')).join('\n');
         const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');

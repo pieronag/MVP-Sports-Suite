@@ -1,6 +1,7 @@
 // Directorio de jugadores (superadmin): de documento de usuario a fila, filtros, orden, paginación y CSV. Sin efectos.
 import { normalizeRole } from "./roles";
 import { canonicalSport } from "./sports";
+import { csvCell } from "./csv";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export interface PlayerStats { played: number; won: number; lost: number; goals: number; mvp?: number; [k: string]: number | undefined }
@@ -84,7 +85,7 @@ export const sportsOf = (rows: PlayerRow[]) => ["Todos", ...[...new Set(rows.map
 export function playersCsv(rows: PlayerRow[]) {
   const header = ["Nombre", "Email", "Rol", "Estado", "Strikes", "Deporte", "Posición", "OVR", "XP", "Nivel", "Partidos", "Ganados", "Perdidos", "% Victorias", "Goles", "Equipos", "Insignias", "Miembro desde"];
   // Evita que Excel interprete como fórmula un nombre que empiece con = + - @
-  const esc = (v: unknown) => { let s = String(v ?? ""); if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`; return `"${s.replace(/"/g, '""')}"`; };
+  const esc = csvCell;
   const body = rows.map((u) => [
     u.name, u.email, u.captain ? "Capitán" : "Jugador", u.suspended ? "Suspendido" : "Activo", u.strikes, u.mainSport, u.position,
     u.ovr, u.xp, u.tier, u.stats.played, u.stats.won, u.stats.lost, `${u.winRate}%`, u.stats.goals, u.teams.join(" | "), u.badges.length,

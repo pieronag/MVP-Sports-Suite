@@ -19,6 +19,7 @@ import { useAuth } from '@/context/AuthContext';
 import { db } from '@/services/client/firebase';
 import { collection, getDocs, query, where, orderBy, doc, updateDoc, Timestamp, limit } from 'firebase/firestore';
 import { TarjetaKpi, SectionCard } from '@/components/ui/DashboardWidgets';
+import { csvCell } from "@/utils/csv";
 
 const inputCls = "w-full px-4 py-2.5 bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-md text-xs font-bold outline-hidden text-slate-800 dark:text-white focus:border-emerald-500/40 transition-all";
 
@@ -161,7 +162,7 @@ export default function FeedbackPage() {
 
     const exportCSV = () => {
         const sep = ';';
-        const esc = (v: any) => { const s = String(v ?? ''); return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+        const esc = csvCell; // neutraliza fórmulas (= + - @) al abrir en Excel
         const line = (cells: any[]) => cells.map(esc).join(sep);
         const headers = ['Cliente', 'Recinto', 'Rating', 'Comentario', 'Fecha', 'Respuesta'];
         const body = filteredReviews.map(r => line([

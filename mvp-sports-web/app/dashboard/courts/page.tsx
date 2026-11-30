@@ -40,6 +40,7 @@ import CourtModal from '@/components/courts/CourtModal';
 import MaintenanceModal from '@/components/courts/MaintenanceModal';
 import { PanelGlass, TarjetaKpi } from '@/components/ui/DashboardWidgets';
 import { SoccerIcon, PadelIcon, TennisIcon, BasketballIcon, VolleyballIcon } from '@/components/icons/SportsIcons';
+import { chileToday } from "@/utils/chileTime"; // la fecha UTC ya es "mañana" desde las 20-21 h en Chile
 
 // --- CONSTANTES ---
 const AVAILABLE_SPORTS = ['Fútbol', 'Futbolito', 'Pádel', 'Tenis', 'Básquetbol', 'Vóleibol'];
@@ -119,10 +120,10 @@ export default function CourtsPage() {
     const [maintenanceCourt, setMaintenanceCourt] = useState<Court | null>(null);
     const [maintenanceForm, setMaintenanceForm] = useState({
         type: 'hours' as 'hours' | 'days',
-        date: new Date().toISOString().split('T')[0],
+        date: chileToday(),
         startTime: '09:00',
         endTime: '10:00',
-        endDate: new Date().toISOString().split('T')[0]
+        endDate: chileToday()
     });
     const [maintenanceConflicts, setMaintenanceConflicts] = useState<any[]>([]);
 

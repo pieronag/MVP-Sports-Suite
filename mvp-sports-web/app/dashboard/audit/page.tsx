@@ -20,6 +20,7 @@ import { db } from '@/services/client/firebase';
 import { useAuth } from '@/context/AuthContext';
 
 import { TarjetaKpi, SectionCard } from '@/components/ui/DashboardWidgets';
+import { csvCell } from "@/utils/csv";
 
 const ic = "w-6 h-6";
 
@@ -116,10 +117,7 @@ export default function Page() {
 
     const exportCSV = () => {
         const sep = ';';
-        const esc = (v: any) => {
-            const s = String(v ?? '');
-            return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-        };
+        const esc = csvCell; // neutraliza fórmulas (= + - @) al abrir en Excel
         const line = (cells: any[]) => cells.map(esc).join(sep);
         const headers = ['Fecha', 'Hora', 'TraceId', 'Severidad', 'Acción', 'Módulo', 'Actor', 'Rol', 'Email', 'IP', 'Ubicación', 'Dispositivo', 'Resultado', 'Detalle'];
         const body = filteredLogs.map(l => line([

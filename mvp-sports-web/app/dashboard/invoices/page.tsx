@@ -32,6 +32,7 @@ import { collection, getDocs, query, orderBy, where, addDoc, serverTimestamp, do
 import { db } from '@/services/client/firebase';
 import { invoiceStatus, isInvoicePaid, toggledInvoiceStatus } from '@/utils/invoiceStatus';
 import { TarjetaKpi, SectionCard } from '@/components/ui/DashboardWidgets';
+import { csvCell } from "@/utils/csv";
 
 const ic = "w-6 h-6";
 
@@ -234,10 +235,7 @@ export default function Page() {
 
     const exportCSV = () => {
         const sep = ';';
-        const esc = (v: any) => {
-            const s = String(v ?? '');
-            return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-        };
+        const esc = csvCell; // neutraliza fórmulas (= + - @) al abrir en Excel
         const line = (cells: any[]) => cells.map(esc).join(sep);
         const headers = ['Centro Operativo', 'Dueño', 'Email', 'Periodo', 'Plan', 'Detalle', 'Monto', 'Estado', 'Vence'];
         const body = filteredInvoices.map(inv => line([

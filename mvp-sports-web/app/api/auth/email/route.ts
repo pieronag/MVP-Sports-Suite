@@ -14,8 +14,18 @@ export async function POST(request: Request) {
   if (!cleanEmail || (type !== "verify" && type !== "reset")) {
     return NextResponse.json({ error: "El correo y el tipo son requeridos." }, { status: 400 });
   }
-  if (!(await allowRequest(`authEmail_${caller?.uid || "anon:" + cleanEmail}`, 3, 60_000))) {
-    return NextResponse.json({ error: "Demasiadas solicitudes. Intenta de nuevo en un minuto." }, { status: 429 });
+  // Por correo, por IP y en total: antes el tope era solo por correo de destino, así que se podía recorrer una
+  // lista de correos y mandar 3 mensajes por minuto a cada uno (spam con nuestra marca y la cuota de Resend).
+  const ip = (request.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "sin-ip";
+  const limits: [string, number, number][] = [
+    [`authEmail_${caller?.uid || "anon:" + cleanEmail}`, 3, 60_000],
+    [`authEmail_ip_${ip}`, 10, 10 * 60_000],
+    ["authEmail_global", 300, 60 * 60_000],
+  ];
+  for (const [key, max, windowMs] of limits) {
+    if (!(await allowRequest(key, max, windowMs))) {
+      return NextResponse.json({ error: "Demasiadas solicitudes. Intenta de nuevo en un rato." }, { status: 429 });
+    }
   }
   if (type === "verify" && caller && cleanEmail !== caller.email.toLowerCase()) {
     return NextResponse.json({ error: "Solo puedes verificar tu propio correo." }, { status: 403 });
@@ -23,12 +33,11 @@ export async function POST(request: Request) {
 
   try {
     const db = adminDb();
-    let name = String(body?.name || "Jugador").slice(0, 80).replace(/[<>&"']/g, "");
-    const userQuery = await db.collection("users").where("email", "==", cleanEmail).limit(1).get();
-    if (!userQuery.empty) {
-      const u = userQuery.docs[0].data();
-      name = String(u.displayName || u.fullName || name).replace(/[<>&"']/g, "");
-    }
+    // El saludo usa el nombre de la cuenta de acceso dueña de ese correo. Antes se tomaba del cuerpo de la
+    // petición o de un documento de users buscado por correo (que cualquiera podía crear con el correo de otro),
+    // y así se podía meter texto de phishing dentro de un correo legítimo de MVP Sports.
+    const authUser = await adminAuth().getUserByEmail(cleanEmail).catch(() => null);
+    const name = String(authUser?.displayName || "Jugador").slice(0, 40).replace(/[<>&"']/g, "");
     const emailSettings = (await db.collection("settings_private").doc("email").get()).data()
       || (await db.collection("settings").doc("email").get()).data() || {};
     const resendApiKey = emailSettings.resendApiKey || process.env.RESEND_API_KEY;

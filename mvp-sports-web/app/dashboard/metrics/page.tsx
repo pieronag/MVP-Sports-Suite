@@ -15,6 +15,7 @@ import { chileDateTime } from "@/utils/chileTime";
 import type { Booking, RawDoc } from "@/types/booking";
 import type { PlanConfig } from "@/utils/invoiceCalc";
 import { chileMonthDay, computeMetrics, shiftMonth, trend } from "@/utils/platformMetrics";
+import { csvCell } from "@/utils/csv";
 
 const Icon = ({ icon }: { icon: typeof GlobeIcon }) => <HugeiconsIcon icon={icon} className="w-6 h-6" strokeWidth={1.6} />;
 const trendProp = (cur: number, prev: number, upIsGood = true) => {
@@ -70,7 +71,7 @@ export default function MetricsPage() {
   const exportCsv = () => {
     if (!m || !bookings?.list.length) { toast("No hay reservas en el mes para exportar", "error"); return; }
     const rows = bookings.list.filter((b) => b.start && chileMonthDay(b.start).month === month);
-    const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const esc = csvCell; // neutraliza fórmulas (= + - @) al abrir en Excel
     const csv = [["Fecha", "Recinto", "Monto", "Estado"], ...rows.map((b) => [b.start!.toLocaleDateString("es-CL", { timeZone: "America/Santiago" }), b.tenantName, b.price, b.isNoShow ? "Inasistencia" : "Pagada"])]
       .map((r) => r.map(esc).join(",")).join("\r\n");
     const url = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8;" }));

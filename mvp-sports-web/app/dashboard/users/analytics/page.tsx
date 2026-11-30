@@ -17,6 +17,7 @@ import {
 import { collection, getDocs } from 'firebase/firestore';
 import { db } from '@/services/client/firebase';
 import { SectionCard } from '@/components/ui/DashboardWidgets';
+import { csvCell } from "@/utils/csv";
 
 import {
     BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
@@ -139,10 +140,7 @@ export default function PlayerAnalyticsPage() {
     // CSV con separador ';' (compatible con Excel es-CL) + bloque de metadatos
     const exportCSV = () => {
         const sep = ';';
-        const esc = (v: any) => {
-            const s = String(v ?? '');
-            return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-        };
+        const esc = csvCell; // neutraliza fórmulas (= + - @) al abrir en Excel
         const line = (cells: any[]) => cells.map(esc).join(sep);
         const headers = ['Nombre', 'Email', 'Categoría', 'OVR', 'XP', 'Goles', 'Asistencias', 'Victorias', 'Partidos', 'Insignias', 'Crecimiento'];
 

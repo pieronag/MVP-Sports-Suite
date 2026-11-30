@@ -18,6 +18,7 @@ import { usePlans } from "@/components/landing/usePlans";
 import { loadTenantDirectory, countTenantBookings, isTenantActive, type TenantRow } from "@/services/client/data/tenantDirectory";
 import { TenantCard, TenantTable, formatCLP, type TenantMoney } from "@/components/tenants/TenantViews";
 import TenantToolbar, { type TenantFilters } from "@/components/tenants/TenantToolbar";
+import { csvCell } from "@/utils/csv";
 
 const ic = "w-6 h-6";
 const PAGE = 12;
@@ -195,7 +196,7 @@ export default function Page() {
     }, { mrr: 0, debt: 0, owing: 0, paid: 0, courts: 0, staff: 0 }), [tenants, moneyOf]);
 
     const exportCSV = () => {
-        const esc = (v: unknown) => { const s = String(v ?? ""); return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+        const esc = csvCell; // neutraliza fórmulas (= + - @) al abrir en Excel
         const line = (cells: unknown[]) => cells.map(esc).join(";");
         const head = ["Recinto", "Dueños", "Plan", "MRR", "Comuna", "Región", "Canchas", "Staff", "Rating", "Reseñas", "Deuda", "Estado"];
         const body = sorted.map((t) => { const m = moneyOf(t); return line([t.name, t.owners.join(" | "), t.plan, m.mrr, t.commune, t.region, t.infra.courts, t.infra.staff, t.rating, t.totalFeedbacks, m.debt, t.status]); });
