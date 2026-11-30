@@ -1,5 +1,6 @@
 import "server-only";
 import { adminAuth as getAdminAuth, adminDb } from "@/services/server/firebase-admin";
+import { isBlockedStatus } from "@/utils/accountStatus";
 
 const SUPER_ADMIN_ROLES = ["admin", "superadmin"];
 const MANAGER_ROLES = ["manager", "owner", "admin", "superadmin"];
@@ -23,7 +24,9 @@ export async function verifyAuthedCaller(request: Request): Promise<AuthedCaller
   if (!token) return null;
 
   try {
-    const decoded = await getAdminAuth().verifyIdToken(token);
+    // checkRevoked: una cuenta suspendida (deshabilitada y con sesiones revocadas) queda fuera al instante.
+    // Sin esto conservaba acceso a la API hasta que vencía su token (hasta 1 hora).
+    const decoded = await getAdminAuth().verifyIdToken(token, true);
     return {
       uid: decoded.uid,
       email: decoded.email || "",
@@ -42,6 +45,8 @@ export async function getUserRole(uid: string): Promise<string | null> {
   try {
     const userDoc = await adminDb().collection("users").doc(uid).get();
     if (userDoc.exists) {
+      // Una cuenta suspendida no tiene rol de gestión (admin, dueño, mánager) aunque su documento lo diga
+      if (isBlockedStatus(userDoc.data()?.status)) return null;
       const role = userDoc.data()?.role;
       if (role && typeof role === "string") return role.trim().toLowerCase();
     }

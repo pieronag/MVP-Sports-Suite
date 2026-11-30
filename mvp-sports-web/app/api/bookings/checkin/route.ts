@@ -8,6 +8,7 @@ import { canCheckIn, canMarkNoShow } from "@/utils/bookingPolicy";
 import { worksAtTenant } from "@/services/server/tenantAccess";
 import { readBody, docId } from "@/services/server/http";
 import { recomputePlayer } from "@/services/server/gamification";
+import { tooManyRequests } from "@/services/server/rateLimit";
 
 // Ingreso e inasistencia los registra el servidor: valida recinto, pago y horario, y recalcula la experiencia.
 //   action "checkin": reserva pagada, desde 2 h antes hasta 15 min después del inicio.
@@ -19,23 +20,40 @@ export async function POST(request: Request) {
   const bookingId = docId(rawBookingId);
   if (!bookingId || !["checkin", "noshow"].includes(action)) return NextResponse.json({ error: "Solicitud no válida." }, { status: 400 });
 
+  const limited = await tooManyRequests(`checkin_${caller.uid}`, 60, 60_000);
+  if (limited) return limited;
+
   const db = adminDb();
   const ref = db.collection("bookings").doc(String(bookingId));
-  const b = (await ref.get()).data();
-  if (!b) return NextResponse.json({ error: "No se encontró la reserva." }, { status: 404 });
-  if (!(await worksAtTenant(caller.uid, b.tenantId))) return NextResponse.json({ error: "No trabajas en este recinto." }, { status: 403 });
-  const decision = action === "checkin" ? canCheckIn(b) : canMarkNoShow(b);
-  if (!decision.ok) return NextResponse.json({ error: decision.reason }, { status: 409 });
+  const first = (await ref.get()).data();
+  if (!first) return NextResponse.json({ error: "No se encontró la reserva." }, { status: 404 });
+  if (!(await worksAtTenant(caller.uid, first.tenantId))) return NextResponse.json({ error: "No trabajas en este recinto." }, { status: 403 });
 
-  if (action === "checkin") {
-    await ref.update({ checkIn: true, checkInTime: FieldValue.serverTimestamp(), checkInBy: caller.uid, status: "active" });
-  } else {
-    await ref.update({ status: "cancelled", noShow: true, noShowBy: caller.uid, updatedAt: FieldValue.serverTimestamp() });
-    if (b.userId) await db.collection("users").doc(b.userId).update({ strikes: FieldValue.increment(1), lastStrikeAt: FieldValue.serverTimestamp() }).catch(() => undefined);
-    await notifyUser(b.userId, { kind: "no_show", bookingId: String(bookingId), venue: b.tenantName || "el recinto" });
+  // Lectura, decisión y escritura en una transacción: dos recepcionistas que marcan "no se presentó" a la vez
+  // ya no suman dos strikes, y la reserva y el strike se guardan juntos (antes el strike podía fallar en silencio).
+  const result = await db.runTransaction(async (tx) => {
+    const b = (await tx.get(ref)).data();
+    if (!b) return { error: "No se encontró la reserva.", status: 404 } as const;
+    const decision = action === "checkin" ? canCheckIn(b) : canMarkNoShow(b);
+    if (!decision.ok) return { error: decision.reason, status: 409 } as const;
+    if (action === "checkin") {
+      tx.update(ref, { checkIn: true, checkInTime: FieldValue.serverTimestamp(), checkInBy: caller.uid, status: "active" });
+    } else {
+      tx.update(ref, { status: "cancelled", noShow: true, noShowBy: caller.uid, updatedAt: FieldValue.serverTimestamp() });
+      if (b.userId) tx.set(db.collection("users").doc(b.userId), { strikes: FieldValue.increment(1), lastStrikeAt: FieldValue.serverTimestamp() }, { merge: true });
+    }
+    return { booking: b } as const;
+  });
+  if ("error" in result) return NextResponse.json({ error: result.error }, { status: result.status });
+  const b = result.booking;
+
+  // Lo que sigue no cambia el resultado de la acción: si falla queda registrado y se avisa en la respuesta
+  const warnings: string[] = [];
+  if (action === "noshow") {
+    await notifyUser(b.userId, { kind: "no_show", bookingId: String(bookingId), venue: b.tenantName || "el recinto" })
+      .catch((e) => console.error("Aviso de inasistencia", bookingId, e));
   }
-
-  await syncBooking(String(bookingId)).catch(() => undefined);
-  if (b.userId) await recomputePlayer(b.userId).catch(() => null);
-  return NextResponse.json({ ok: true });
+  await syncBooking(String(bookingId)).catch((e) => { console.error("syncBooking tras check-in", bookingId, e); warnings.push("disponibilidad"); });
+  if (b.userId) await recomputePlayer(b.userId).catch((e) => { console.error("recompute tras check-in", b.userId, e); warnings.push("estadísticas"); });
+  return NextResponse.json({ ok: true, ...(warnings.length ? { warnings } : {}) });
 }

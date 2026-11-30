@@ -33,7 +33,8 @@ export async function POST(request: Request) {
       if (normalizeRole(target.role) === "superadmin" && callerRole !== "superadmin") throw new Error("Solo un superadmin puede suspender a otro superadmin.");
       await db.collection("users").doc(uid).set({ status, statusUpdatedAt: FieldValue.serverTimestamp(), statusUpdatedBy: caller.uid }, { merge: true });
       await adminAuth().updateUser(uid, { disabled: status !== "active" }).catch((e: any) => { if (e?.code !== "auth/user-not-found") throw e; });
-      if (status !== "active") await adminAuth().revokeRefreshTokens(uid).catch(() => undefined);
+      // Cortar las sesiones abiertas es parte de suspender: si falla, se informa (antes quedaba "suspendida" con sesión viva)
+      if (status !== "active") await adminAuth().revokeRefreshTokens(uid);
       results.push({ uid, ok: true });
     } catch (e) {
       // Solo se devuelven mensajes deliberados; el error técnico queda en el servidor

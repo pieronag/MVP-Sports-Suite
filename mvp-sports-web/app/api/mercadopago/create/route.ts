@@ -2,12 +2,15 @@ import { NextResponse } from "next/server";
 import { verifyAuthedCaller } from "@/services/server/server-auth";
 import { readBody, docId } from "@/services/server/http";
 import { buildBookingCheckout, chargeCard, rejectionMessage, PaymentError, SLOT_TAKEN_MESSAGE } from "@/services/server/mercadopago";
+import { paymentLimit } from "@/services/server/rateLimit";
 
 // Cobra una reserva con tarjeta (Checkout API / Card Payment Brick). El cliente envía qué quiere
 // reservar y el token de la tarjeta; el monto y los datos de la reserva se calculan en el servidor.
 export async function POST(request: Request) {
   const caller = await verifyAuthedCaller(request);
   if (!caller) return NextResponse.json({ error: "Inicia sesión para pagar" }, { status: 401 });
+  const limited = await paymentLimit(caller.uid);
+  if (limited) return limited;
 
   try {
     const body = await readBody(request);

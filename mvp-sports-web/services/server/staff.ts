@@ -3,6 +3,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { adminAuth, adminDb } from "./firebase-admin";
 import { passwordIssue } from "@/utils/password";
 import { normalizeRole, isPlatformAdmin } from "@/utils/roles";
+import { isBlockedStatus } from "@/utils/accountStatus";
 
 export class StaffError extends Error {
   constructor(message: string, public status = 400) { super(message); }
@@ -15,6 +16,7 @@ export async function assertManagesVenues(callerUid: string, tenantIds: string[]
   const db = adminDb();
   const caller = (await db.collection("users").doc(callerUid).get()).data() || {};
   const role = normalizeRole(caller.role);
+  if (isBlockedStatus(caller.status)) throw new StaffError("Tu cuenta está suspendida.", 403);
   if (isPlatformAdmin(role)) return role;
   if (role !== "owner") throw new StaffError("Solo el dueño del recinto puede gestionar su personal.", 403);
   if (!tenantIds.length) throw new StaffError("Selecciona al menos un recinto.");

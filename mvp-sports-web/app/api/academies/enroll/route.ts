@@ -5,6 +5,7 @@ import { verifyAuthedCaller } from "@/services/server/server-auth";
 import { chargeCard, rejectionMessage, PaymentError } from "@/services/server/mercadopago";
 import { readBody, docId } from "@/services/server/http";
 import { buildEnrollment, commitEnrollment } from "@/services/server/academies";
+import { paymentLimit } from "@/services/server/rateLimit";
 
 // Inscribe al jugador en una clase de academia.
 //  - payOnline: preferencia de Mercado Pago; la inscripción se confirma al aprobarse el pago.
@@ -12,6 +13,8 @@ import { buildEnrollment, commitEnrollment } from "@/services/server/academies";
 export async function POST(request: Request) {
   const caller = await verifyAuthedCaller(request);
   if (!caller) return NextResponse.json({ error: "Inicia sesión para inscribirte" }, { status: 401 });
+  const limited = await paymentLimit(caller.uid);
+  if (limited) return limited;
   try {
     const body = await readBody(request);
     const draft = await buildEnrollment(caller.uid, docId(body.classId));
