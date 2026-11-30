@@ -106,7 +106,7 @@ export default function PlayerDashboard() {
         .filter((x) => x.st && x.st.getTime() > t - 60 * 60_000) // incluye el partido en curso
         .sort((a, b) => a.st!.getTime() - b.st!.getTime());
       setNextBooking(upcoming[0]?.b || null);
-    }).catch(() => {});
+    }).catch((e) => console.error("Inicio: reservas", e)); // la tarjeta "Próximo partido" queda oculta; el detalle está en Mis reservas
   }, [user?.uid]);
 
   const rawName = profile?.displayName || (profile as any)?.fullName || user?.displayName || "Jugador";

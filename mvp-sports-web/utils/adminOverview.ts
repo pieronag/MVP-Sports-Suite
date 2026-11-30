@@ -4,9 +4,10 @@ import type { Booking, RawDoc } from "@/types/booking";
 import { countsAsIncome } from "./bookingModel";
 import { findPlan, type PlanConfig } from "./invoiceCalc";
 import { chileMonthDay, commissionRateFor, invoicePeriod, isActiveTenant, paymentMethod } from "./platformMetrics";
+import { isInvoicePaid } from "./invoiceStatus";
 
 export const PLAN_PALETTE = ["#64748b", "#6366f1", "#8b5cf6", "#00df82", "#f59e0b", "#ec4899"];
-const isPaid = (inv: RawDoc) => ["pagada", "paid"].includes(String(inv.status || "").toLowerCase());
+const isPaid = (inv: RawDoc) => isInvoicePaid(inv.status);
 const toDate = (v: any): Date | null => { // eslint-disable-line @typescript-eslint/no-explicit-any
   const d = v?.toDate ? v.toDate() : v?.seconds ? new Date(v.seconds * 1000) : v ? new Date(v) : null;
   return d && !isNaN(d.getTime()) ? d : null;

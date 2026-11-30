@@ -30,6 +30,7 @@ import {
 } from '@hugeicons/core-free-icons';
 import { collection, getDocs, query, orderBy, where, addDoc, serverTimestamp, doc, getDoc, updateDoc, deleteDoc } from 'firebase/firestore';
 import { db } from '@/services/client/firebase';
+import { invoiceStatus, isInvoicePaid, toggledInvoiceStatus } from '@/utils/invoiceStatus';
 import { TarjetaKpi, SectionCard } from '@/components/ui/DashboardWidgets';
 
 const ic = "w-6 h-6";
@@ -168,7 +169,8 @@ export default function Page() {
     };
 
     const handleToggleStatus = async (inv: Invoice) => {
-        const newStatus = inv.status === "Pagada" ? "Pendiente" : "Pagada";
+        // Con estados antiguos ("paid") antes elegía "Pagada" otra vez y la factura no se podía revertir
+        const newStatus = toggledInvoiceStatus(inv.status);
         showConfirm("Actualizar Estado", `¿Confirmas el cambio de estado a ${newStatus.toUpperCase()}?`, async () => {
             try {
                 await updateDoc(doc(db, "invoices", inv.id), { status: newStatus });
@@ -213,8 +215,8 @@ export default function Page() {
     const filteredInvoices = useMemo(() => {
         return invoices.filter(inv => {
             if (!monthAll && selectedMonth && inv.rawDate !== selectedMonth) return false;
-            if (filterStatus === 'Pendientes' && (inv.status !== 'Pendiente' && inv.status !== 'Vencida')) return false;
-            if (filterStatus === 'Pagadas' && inv.status !== 'Pagada') return false;
+            if (filterStatus === 'Pendientes' && isInvoicePaid(inv.status)) return false;
+            if (filterStatus === 'Pagadas' && !isInvoicePaid(inv.status)) return false;
             if (planFilter !== 'Todos' && inv.breakdown?.planName !== planFilter) return false;
             if (searchTerm) {
                 const lower = searchTerm.toLowerCase();
@@ -226,9 +228,9 @@ export default function Page() {
 
     const totalInvoiced = filteredInvoices.reduce((acc, curr) => acc + curr.amount, 0);
     // Cobrado: solo las liquidaciones pagadas (antes se mostraba el total emitido como "solo pagos aceptados")
-    const totalCollected = filteredInvoices.filter(i => i.status === 'Pagada').reduce((acc, curr) => acc + curr.amount, 0);
-    const totalPending = filteredInvoices.filter(i => i.status !== 'Pagada').reduce((acc, curr) => acc + curr.amount, 0);
-    const payRate = filteredInvoices.length > 0 ? Math.round((filteredInvoices.filter(i => i.status === 'Pagada').length / filteredInvoices.length) * 100) : 0;
+    const totalCollected = filteredInvoices.filter(i => isInvoicePaid(i.status)).reduce((acc, curr) => acc + curr.amount, 0);
+    const totalPending = filteredInvoices.filter(i => !isInvoicePaid(i.status)).reduce((acc, curr) => acc + curr.amount, 0);
+    const payRate = filteredInvoices.length > 0 ? Math.round((filteredInvoices.filter(i => isInvoicePaid(i.status)).length / filteredInvoices.length) * 100) : 0;
 
     const exportCSV = () => {
         const sep = ';';
@@ -258,15 +260,15 @@ export default function Page() {
     };
 
     const statusStyle = (status: string): string => {
-        const s = status.toLowerCase();
-        if (s === 'pagada' || s === 'paid') return 'bg-emerald-50 text-emerald-700 border-emerald-500/30 dark:bg-emerald-500/10 dark:text-[#00df82]';
-        if (s === 'vencida' || s === 'overdue') return 'bg-red-50 text-red-600 border-red-500/30 dark:bg-red-500/10 dark:text-red-400';
+        const s = invoiceStatus(status);
+        if (s === 'paid') return 'bg-emerald-50 text-emerald-700 border-emerald-500/30 dark:bg-emerald-500/10 dark:text-[#00df82]';
+        if (s === 'overdue') return 'bg-red-50 text-red-600 border-red-500/30 dark:bg-red-500/10 dark:text-red-400';
         return 'bg-amber-50 text-amber-600 border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-400';
     };
     const statusDot = (status: string): string => {
-        const s = status.toLowerCase();
-        if (s === 'pagada' || s === 'paid') return 'bg-emerald-500';
-        if (s === 'vencida' || s === 'overdue') return 'bg-red-500';
+        const s = invoiceStatus(status);
+        if (s === 'paid') return 'bg-emerald-500';
+        if (s === 'overdue') return 'bg-red-500';
         return 'bg-amber-500';
     };
     const planBadgeStyle = (plan?: string): string => {
@@ -496,10 +498,10 @@ export default function Page() {
                                             </button>
                                             <button
                                                 onClick={() => handleToggleStatus(inv)}
-                                                title={inv.status === 'Pagada' ? 'Marcar como pendiente' : 'Marcar como pagada'}
-                                                className={`p-2 rounded-md transition-all ${inv.status === 'Pagada' ? 'hover:bg-amber-50 text-amber-500 dark:hover:bg-amber-500/10' : 'hover:bg-emerald-50 text-emerald-500 dark:hover:bg-emerald-500/10'}`}
+                                                title={isInvoicePaid(inv.status) ? 'Marcar como pendiente' : 'Marcar como pagada'}
+                                                className={`p-2 rounded-md transition-all ${isInvoicePaid(inv.status) ? 'hover:bg-amber-50 text-amber-500 dark:hover:bg-amber-500/10' : 'hover:bg-emerald-50 text-emerald-500 dark:hover:bg-emerald-500/10'}`}
                                             >
-                                                <HugeiconsIcon icon={inv.status === 'Pagada' ? RefreshIcon : CheckmarkCircle02Icon} className="w-4 h-4" strokeWidth={1.8} />
+                                                <HugeiconsIcon icon={isInvoicePaid(inv.status) ? RefreshIcon : CheckmarkCircle02Icon} className="w-4 h-4" strokeWidth={1.8} />
                                             </button>
                                         </div>
                                     </td>

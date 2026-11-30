@@ -80,8 +80,8 @@ export const bookingService = {
     async closeMatchmakingFor(bookingId: string) {
         const uid = auth.currentUser?.uid;
         if (uid) {
-            const pubs = await getDocs(query(collection(db, 'matchmaking'), where('userId', '==', uid), where('bookingId', '==', bookingId), where('status', '==', 'active'))).catch(() => null);
-            await Promise.all((pubs?.docs || []).map((d) => updateDoc(d.ref, { status: 'closed' }))).catch(() => undefined);
+            const pubs = await getDocs(query(collection(db, 'matchmaking'), where('userId', '==', uid), where('bookingId', '==', bookingId), where('status', '==', 'active')));
+            await Promise.all(pubs.docs.map((d) => updateDoc(d.ref, { status: 'closed' })));
         }
     },
 
@@ -93,10 +93,9 @@ export const bookingService = {
         const bookingsRef = collection(db, 'bookings');
         const qByUser = query(bookingsRef, where('userId', '==', userId));
         const qByCreator = query(bookingsRef, where('createdBy', '==', userId));
-        const [snapUser, snapCreator] = await Promise.all([
-            getDocs(qByUser).catch(() => ({ docs: [] as any[] })),
-            getDocs(qByCreator).catch(() => ({ docs: [] as any[] })),
-        ]);
+        // Sin .catch: si una lectura falla, la pantalla debe mostrar el error. Antes devolvía [] y la caché
+        // guardaba "no tienes reservas" por un minuto (y con una de las dos consultas caída faltaba la mitad).
+        const [snapUser, snapCreator] = await Promise.all([getDocs(qByUser), getDocs(qByCreator)]);
         const allDocsMap = new Map<string, any>();
         [...snapUser.docs, ...snapCreator.docs].forEach(d => { if (!allDocsMap.has(d.id)) allDocsMap.set(d.id, d); });
         return Array.from(allDocsMap.values()).map(d => ({ id: d.id, ...d.data() } as Booking));

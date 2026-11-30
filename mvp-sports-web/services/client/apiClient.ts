@@ -18,10 +18,17 @@ export async function postApi<T = any>(path: string, body: unknown): Promise<T> 
   return data as T;
 }
 
-// Recalcula horarios ocupados/reseña tras escribir una reserva. Nunca bloquea el flujo.
-export function syncBookingSlots(bookingId: string, prev?: { courtId?: string; date?: any; startTime?: string } | null) {
+// Recalcula horarios ocupados/reseña tras escribir una reserva. No bloquea el flujo (la reserva ya se guardó),
+// pero devuelve false si falló para que la pantalla pueda avisar, y lo deja en la consola como error.
+export async function syncBookingSlots(bookingId: string, prev?: { courtId?: string; date?: any; startTime?: string } | null): Promise<boolean> {
   const p = prev ? { courtId: prev.courtId, startTime: prev.startTime, date: serializeDate(prev.date) } : undefined;
-  return postApi("/api/bookings/sync", { bookingId, prev: p }).catch((e) => console.warn("syncBookingSlots", e));
+  try {
+    await postApi("/api/bookings/sync", { bookingId, prev: p });
+    return true;
+  } catch (e) {
+    console.error("syncBookingSlots", bookingId, e);
+    return false;
+  }
 }
 
 function serializeDate(d: any) {

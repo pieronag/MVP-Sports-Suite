@@ -2,6 +2,7 @@
 // Comisión con las mismas reglas que la liquidación (utils/invoiceCalc): tasa del plan del recinto o la tasa general.
 import type { Booking, RawDoc } from "@/types/booking";
 import { findPlan, type PlanConfig } from "./invoiceCalc";
+import { invoiceStatus } from "./invoiceStatus";
 
 const MONTH_FMT = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santiago", year: "numeric", month: "2-digit", day: "2-digit" });
 /** "AAAA-MM" y día del mes en hora de Chile. */
@@ -17,8 +18,7 @@ const toDate = (v: any): Date | null => { // eslint-disable-line @typescript-esl
   return d && !isNaN(d.getTime()) ? d : null;
 };
 export const isActiveTenant = (status?: string) => ["activo", "active"].includes(String(status || "").toLowerCase());
-const PAID = ["pagada", "paid"], PENDING = ["pendiente", "pending", "vencida", "overdue"];
-const invStatus = (s: unknown) => { const v = String(s || "").toLowerCase(); return PAID.includes(v) ? "paid" : PENDING.includes(v) ? (v === "vencida" || v === "overdue" ? "overdue" : "pending") : "other"; };
+const invStatus = invoiceStatus;
 /** Periodo que liquida la factura ("AAAA-MM"); las antiguas sin periodo, el mes de emisión. */
 export const invoicePeriod = (inv: RawDoc) => (/^\d{4}-\d{2}$/.test(String(inv.rawDate || "")) ? String(inv.rawDate) : (toDate(inv.issueDate) ? chileMonthDay(toDate(inv.issueDate)!).month : ""));
 

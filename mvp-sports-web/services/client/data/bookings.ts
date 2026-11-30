@@ -28,9 +28,11 @@ const sortByStart = (list: Booking[]) => list.sort((a, b) => (a.start?.getTime()
 
 export async function listBookings(tenantIds: string[], range: BookingRange = {}): Promise<Booking[]> {
   if (!tenantIds.length) return [];
-  const snaps = await Promise.all(queriesFor(tenantIds, range).map((q) => getDocs(q).catch(() => null)));
+  // Sin .catch por consulta: una tanda caída dejaba fuera sus reservas y la caja, la ocupación y las facturas
+  // salían más bajas sin aviso. Ahora el error llega a la pantalla.
+  const snaps = await Promise.all(queriesFor(tenantIds, range).map((q) => getDocs(q)));
   const map = new Map<string, Booking>();
-  for (const s of snaps) s?.docs.forEach((d) => map.set(d.id, normalizeBooking(d.id, d.data() as RawDoc)));
+  for (const s of snaps) s.docs.forEach((d) => map.set(d.id, normalizeBooking(d.id, d.data() as RawDoc)));
   return sortByStart([...map.values()]);
 }
 

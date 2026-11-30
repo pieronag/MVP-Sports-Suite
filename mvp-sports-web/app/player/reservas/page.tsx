@@ -8,6 +8,7 @@ import {
 , Repeat } from "@/components/player/icons";
 import { QRCodeSVG } from "qrcode.react";
 import { usePlayer } from "@/context/PlayerContext";
+import { LoadError } from "@/components/ui/LoadError";
 import { bookingService } from "@/services/client/player/bookingService";
 import { venueService } from "@/services/client/player/venueService";
 import { postApi } from "@/services/client/apiClient";
@@ -105,6 +106,7 @@ export default function ReservasPage() {
   const [bookings, setBookings] = useState<any[]>([]);
   const [venues, setVenues] = useState<Record<string, any>>({});
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [activeTab, setActiveTab] = useState<"activas" | "historial">("activas");
   const [historyLimit, setHistoryLimit] = useState(10);
@@ -145,8 +147,10 @@ export default function ReservasPage() {
       venueList.forEach((v) => { venueMap[v.id] = v; });
       setVenues(venueMap);
       setBookings(all.sort((a, b) => ((b.date as any)?.seconds || 0) - ((a.date as any)?.seconds || 0)));
+      setLoadError(false);
     } catch (e) {
-      console.error(e);
+      console.error("Mis reservas", e);
+      setLoadError(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -211,7 +215,7 @@ export default function ReservasPage() {
     if (!bookingToCancel) return;
     try {
       const res = await postApi<{ success: boolean; refundAmount: number; fee: number; error?: string }>("/api/bookings/refund", { bookingId: bookingToCancel });
-      bookingService.closeMatchmakingFor(bookingToCancel).catch(() => undefined);
+      bookingService.closeMatchmakingFor(bookingToCancel).catch((e) => console.error("Cerrar búsqueda de jugadores", bookingToCancel, e));
       loadData();
       setShowCancelModal(false);
       setFbType("success");
@@ -294,6 +298,8 @@ export default function ReservasPage() {
       <div className="px-5 pt-3">
         <SegmentedTabs isDark={isDark} value={activeTab} onChange={setActiveTab} options={[{ id: "activas", label: "Activas" }, { id: "historial", label: "Historial" }]} />
       </div>
+
+      {loadError && <LoadError isDark={isDark} message="No se pudieron cargar tus reservas. Lo que ves puede estar incompleto." onRetry={() => loadData()} />}
 
       {/* List */}
       <div className="px-0.5 pb-4">

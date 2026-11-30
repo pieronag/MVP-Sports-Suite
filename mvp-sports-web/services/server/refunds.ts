@@ -68,8 +68,7 @@ export async function cancelAndRefund(
 
   const paymentSnap = await db.collection("payments").where("bookingId", "==", bookingId).limit(1).get();
   const paymentDoc = paymentSnap.empty ? null : paymentSnap.docs[0];
-  let paymentData: FirebaseFirestore.DocumentData | null = null;
-  let originalAmount = Number(bookingData.totalPrice || bookingData.price || 0);
+  const originalAmount = Number(bookingData.totalPrice || bookingData.price || 0);
   if (paymentDoc) {
     const busy = await db.runTransaction(async (tx) => {
       const p = await tx.get(paymentDoc.ref);
@@ -78,9 +77,29 @@ export async function cancelAndRefund(
       return false;
     });
     if (busy) throw new RefundBusyError("El reembolso ya está en proceso.");
-    paymentData = (await paymentDoc.ref.get()).data() || null;
-    originalAmount = Number(paymentData?.amount || originalAmount);
   }
+  // Desde aquí el candado está puesto: si algo falla antes de guardar el resultado, se libera para poder
+  // reintentar. Antes quedaba puesto para siempre y cada nuevo intento respondía "ya está en proceso".
+  try {
+    return await refundLocked(bookingId, bookingRef, bookingData, paymentDoc, originalAmount, split, meta);
+  } catch (e) {
+    if (paymentDoc) await paymentDoc.ref.update({ isRefundProcessing: false }).catch((err) => console.error("Liberar candado de reembolso", bookingId, err));
+    throw e;
+  }
+}
+
+async function refundLocked(
+  bookingId: string,
+  bookingRef: FirebaseFirestore.DocumentReference,
+  bookingData: FirebaseFirestore.DocumentData,
+  paymentDoc: FirebaseFirestore.QueryDocumentSnapshot | null,
+  amountFromBooking: number,
+  split: (original: number) => { refund: number; fee: number },
+  meta: Record<string, unknown>,
+): Promise<RefundOutcome> {
+  const db = adminDb();
+  const paymentData: FirebaseFirestore.DocumentData | null = paymentDoc ? (await paymentDoc.ref.get()).data() || null : null;
+  const originalAmount = Number(paymentData?.amount || amountFromBooking);
 
   const { fee, refund: refundAmount } = split(originalAmount);
   let result: { type: string; error?: string; mercadopagoRefundId?: unknown; nullified_amount: number };
@@ -94,7 +113,8 @@ export async function cancelAndRefund(
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}`, "X-Idempotency-Key": `refund-${bookingId}` },
         body: JSON.stringify({ amount: refundAmount }),
       });
-      const data = await resp.json();
+      // Mercado Pago caído puede responder HTML: se lee el código de estado en vez de fallar al parsear
+      const data = await resp.json().catch(() => ({}));
       if (!resp.ok) throw new Error(data?.message || `Mercado Pago respondió ${resp.status}`);
       result = { type: "REFUNDED", mercadopagoRefundId: data.id, nullified_amount: refundAmount };
     } catch (err) {
@@ -129,6 +149,6 @@ export async function cancelAndRefund(
     });
   }
   await batch.commit();
-  await syncBooking(bookingId).catch(() => undefined);
+  await syncBooking(bookingId).catch((e) => console.error("syncBooking tras reembolso", bookingId, e));
   return { ok: !failed, refundAmount: result.nullified_amount || 0, fee: result.nullified_amount ? fee : 0, error: result.error || null };
 }

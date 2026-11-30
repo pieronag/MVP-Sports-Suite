@@ -9,6 +9,7 @@ import { GlowCard, SectionPill, SegmentedTabs } from "@/components/player/ui";
 import { BadgeCard, BodyStats, MatchCard, RankCard, XpRules } from "@/components/player/stats/StatsViews";
 import { MatchReportSheet } from "@/components/player/stats/MatchReportSheet";
 import { usePlayer } from "@/context/PlayerContext";
+import { LoadError } from "@/components/ui/LoadError";
 import { useNow } from "@/hooks/useNow";
 import { db } from "@/services/client/firebase";
 import { postApi, ApiError } from "@/services/client/apiClient";
@@ -36,11 +37,12 @@ export default function EstadisticasPage() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState(false);
 
   const load = useCallback(async () => {
     if (!uid) return;
-    try { setBookings(await bookingService.getUserBookings(uid)); }
-    catch (e) { console.error("Partidos", e); }
+    try { setBookings(await bookingService.getUserBookings(uid)); setLoadError(false); }
+    catch (e) { console.error("Partidos", e); setLoadError(true); }
     finally { setLoading(false); }
   }, [uid]);
   useEffect(() => { load(); }, [load]); // eslint-disable-line react-hooks/set-state-in-effect -- carga inicial
@@ -124,6 +126,7 @@ export default function EstadisticasPage() {
       </div>
 
       <div className="px-5 pt-3 pb-8 space-y-5">
+        {loadError && <LoadError isDark={isDark} message="No se pudieron cargar tus partidos: las estadísticas pueden estar incompletas." onRetry={() => { invalidate("bookings:"); load(); }} />}
         {notice && <p role="status" className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-[12px] font-semibold text-amber-700 dark:text-amber-300">{notice}</p>}
         <SectionPill label="Progreso" />
         <RankCard isDark={isDark} rank={rank} xp={xp} ovr={Number(p.ovr) || 0} />

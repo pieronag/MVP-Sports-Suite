@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, Clock, CreditCard, CheckCircle2, Receipt } from "@/components/player/icons";
 import { usePlayer } from "@/context/PlayerContext";
+import { LoadError } from "@/components/ui/LoadError";
 import { bookingService, Booking } from "@/services/client/player/bookingService";
 
 const formatMoney = (n: number) => "$" + new Intl.NumberFormat("es-CL").format(Math.round(n || 0));
@@ -25,11 +26,16 @@ export default function BilleteraPage() {
   const [loading, setLoading] = useState(true);
   const [bookings, setBookings] = useState<Booking[]>([]);
 
+  const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const uid = (profile as any)?.uid;
     if (!uid) return;
-    bookingService.getUserBookings(uid).then(setBookings).catch(() => setBookings([])).finally(() => setLoading(false));
-  }, [(profile as any)?.uid]);
+    bookingService.getUserBookings(uid)
+      .then((list) => { setBookings(list); setLoadError(false); })
+      .catch((e) => { console.error("Pagos", e); setLoadError(true); })
+      .finally(() => setLoading(false));
+  }, [(profile as any)?.uid, attempt]);
 
   const data = useMemo(() => {
     const year = new Date().getFullYear();
@@ -58,6 +64,8 @@ export default function BilleteraPage() {
 
       {loading ? (
         <div className="flex justify-center py-16"><div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" /></div>
+      ) : loadError ? (
+        <LoadError isDark={isDark} message="No se pudieron cargar tus pagos." onRetry={() => { setLoading(true); setAttempt((n) => n + 1); }} />
       ) : (
         <div className="px-5 space-y-4 pb-8">
           <div className="grid grid-cols-2 gap-2.5">
