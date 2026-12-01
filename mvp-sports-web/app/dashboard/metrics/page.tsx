@@ -111,7 +111,7 @@ export default function MetricsPage() {
         <>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             <TarjetaKpi titulo="Volumen (GMV)" valor={formatCLP(m.kpis.gmv)} sub={`${m.bookingCount} ${m.bookingCount === 1 ? "reserva pagada" : "reservas pagadas"}`} icono={<Icon icon={GlobeIcon} />} brillo trend={trendProp(m.kpis.gmv, m.prevKpis.gmv)} />
-            <TarjetaKpi titulo="Comisiones" valor={formatCLP(m.kpis.commission)} sub={m.isCurrent ? "Estimado a la fecha" : "Sobre el volumen del mes"} icono={<Icon icon={ChartIncreaseIcon} />} trend={trendProp(m.kpis.commission, m.prevKpis.commission)} />
+            <TarjetaKpi titulo="Cuotas de planes" valor={formatCLP(m.kpis.plans)} sub={m.isCurrent ? "Estimado a la fecha" : "Cuotas del mes"} icono={<Icon icon={ChartIncreaseIcon} />} trend={trendProp(m.kpis.plans, m.prevKpis.plans)} />
             <TarjetaKpi titulo="Planes" valor={formatCLP(m.kpis.plans)} sub={m.isCurrent ? "MRR de recintos activos" : "Liquidado y pagado"} icono={<Icon icon={CreditCardIcon} />} brillo trend={m.isCurrent ? undefined : trendProp(m.kpis.plans, m.prevKpis.plans)} />
             <TarjetaKpi titulo="Por cobrar" valor={formatCLP(m.kpis.pending)} sub="Liquidaciones sin pagar" icono={<Icon icon={Wallet01Icon} />} trend={trendProp(m.kpis.pending, m.prevKpis.pending, false)} />
           </div>

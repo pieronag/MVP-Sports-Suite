@@ -1,8 +1,9 @@
-// Liquidación mensual de un recinto: costo del plan + comisión sobre lo que el recinto cobró en el mes
+// Liquidación mensual de un recinto. Modelo v3 (founder/offer.md): cuota fija mensual del plan y 0% de comisión
+// sobre las reservas. El desglose conserva los mismos campos para no romper el historial de facturas.
 import type { Booking } from "@/types/booking";
 import { countsAsIncome } from "@/utils/bookingModel";
 
-export interface PlanConfig { id?: string; name?: string; price?: number; commission?: number }
+export interface PlanConfig { id?: string; name?: string; price?: number }
 
 export function findPlan(plans: PlanConfig[], tenant: { planId?: string; plan?: string }) {
   const ref = String(tenant.planId || tenant.plan || "").toLowerCase();
@@ -10,16 +11,14 @@ export function findPlan(plans: PlanConfig[], tenant: { planId?: string; plan?: 
   return plans.find((p) => String(p.id || "").toLowerCase() === ref || String(p.name || "").toLowerCase() === ref);
 }
 
-export function invoiceFor(tenant: { id: string; planId?: string; plan?: string }, bookings: Booking[], plans: PlanConfig[], defaultRate: number) {
+export function invoiceFor(tenant: { id: string; planId?: string; plan?: string }, bookings: Booking[], plans: PlanConfig[]) {
   const plan = findPlan(plans, tenant);
-  const commissionRate = plan?.commission ?? defaultRate;
   const planCost = Number(plan?.price || 0);
-  // Ingreso real del recinto: pagadas vigentes e inasistencias (sin anuladas ni reembolsadas)
+  // Ingreso real del recinto (pagadas vigentes e inasistencias): informativo, no se cobra
   const mine = bookings.filter((b) => b.tenantId === tenant.id && countsAsIncome(b));
   const totalRevenue = mine.reduce((acc, b) => acc + b.price, 0);
-  const commissionTotal = Math.round(totalRevenue * (commissionRate / 100));
   return {
-    amount: commissionTotal + planCost,
-    breakdown: { planName: plan?.name || "Base", planCost, commissionRate, commissionTotal, totalBookings: mine.length, totalRevenue },
+    amount: planCost,
+    breakdown: { planName: plan?.name || "Base", planCost, commissionRate: 0, commissionTotal: 0, totalBookings: mine.length, totalRevenue },
   };
 }

@@ -22,9 +22,8 @@ const invStatus = invoiceStatus;
 /** Periodo que liquida la factura ("AAAA-MM"); las antiguas sin periodo, el mes de emisión. */
 export const invoicePeriod = (inv: RawDoc) => (/^\d{4}-\d{2}$/.test(String(inv.rawDate || "")) ? String(inv.rawDate) : (toDate(inv.issueDate) ? chileMonthDay(toDate(inv.issueDate)!).month : ""));
 
-export function commissionRateFor(tenant: RawDoc | undefined, plans: PlanConfig[], defaultRate: number) {
-  return (tenant ? findPlan(plans, tenant)?.commission : undefined) ?? defaultRate;
-}
+/** Modelo v3: 0% de comisión en todos los planes (founder/offer.md). Los ingresos de la plataforma son las cuotas. */
+export const commissionRateFor = (): number => 0;
 
 export type Method = { key: string; label: string };
 export function paymentMethod(b: Booking): Method {
@@ -47,7 +46,7 @@ function monthTotals(i: MetricsInput, month: string) {
   let gmv = 0, commission = 0;
   for (const b of bookings) {
     gmv += b.price;
-    commission += b.price * (commissionRateFor(tenantById.get(b.tenantId), i.plans, i.defaultRate) / 100);
+    commission += b.price * (commissionRateFor() / 100);
   }
   const invoices = i.invoices.filter((inv) => invoicePeriod(inv) === month);
   let plansPaid = 0, billedCommission = 0, pending = 0, billed = 0;
@@ -74,7 +73,7 @@ export function computeMetrics(i: MetricsInput) {
   for (const b of cur.bookings) {
     const w = Math.min(3, Math.floor((chileMonthDay(b.start!).day - 1) / 7));
     weekly[w].volumen += b.price;
-    weekly[w].comisiones += Math.round(b.price * (commissionRateFor(tenantById.get(b.tenantId), i.plans, i.defaultRate) / 100));
+    weekly[w].comisiones += Math.round(b.price * (commissionRateFor() / 100));
   }
 
   const collected = cur.billed - cur.pending;
@@ -105,7 +104,7 @@ export function computeMetrics(i: MetricsInput) {
     .slice(0, 8)
     .map((b) => ({
       id: b.id, venue: b.tenantName || tenantById.get(b.tenantId)?.name || "Recinto", amount: b.price,
-      fee: Math.round(b.price * (commissionRateFor(tenantById.get(b.tenantId), i.plans, i.defaultRate) / 100)),
+      fee: Math.round(b.price * (commissionRateFor() / 100)),
       method: paymentMethod(b), at: b.createdAt || b.start,
     }));
 

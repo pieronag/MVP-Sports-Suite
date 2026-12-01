@@ -22,7 +22,8 @@ const invoices = [{ tenantId: "a", rawDate: "2026-10", status: "Pagada", amount:
 describe("adminOverview", () => {
   it("recintos activos con 'active' o 'activo' (antes solo 'Activo' y el MRR salía $0)", () => {
     const o = computeOverview({ month: "2026-11", tenants, invoices, bookings, plans, defaultRate: 10 });
-    expect(o.kpis).toMatchObject({ mrr: 50000, tenants: 2, totalTenants: 3, conversionRate: 50, gmv: 30000, commission: 2000, revenueIsEstimate: true, revenue: 2000 });
+    // Modelo v3 (sin comisión): los ingresos son las cuotas, no un porcentaje por reserva
+    expect(o.kpis).toMatchObject({ mrr: 50000, tenants: 2, totalTenants: 3, conversionRate: 50, gmv: 30000, commission: 0, revenueIsEstimate: true, revenue: 0 });
     expect(Math.round(o.kpis.churn)).toBe(33);
     expect(o.recent.map((r) => r.id)).toEqual(["2", "1"]);
     expect(o.topRevenue).toEqual([{ name: "A", value: 20000 }, { name: "B", value: 10000 }]);

@@ -276,7 +276,7 @@ export default function BillingPage() {
                                 </div>
                                 <div className="p-3 rounded-md bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/5">
                                     <p className="text-[11px] md:text-[8px] font-black text-slate-400 uppercase tracking-wider mb-1">Comisión</p>
-                                    <p className="text-[13px] font-black text-slate-900 dark:text-white font-mono leading-none">{curPlan?.commission ?? 0}%</p>
+                                    <p className="text-[13px] font-black text-slate-900 dark:text-white font-mono leading-none">Sin comisión</p>
                                 </div>
                                 <div className="p-3 rounded-md bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/5">
                                     <p className="text-[11px] md:text-[8px] font-black text-slate-400 uppercase tracking-wider mb-1">Funciones</p>
@@ -360,7 +360,7 @@ export default function BillingPage() {
                                         )}
                                         <div className="flex items-center gap-2 mt-2">
                                             <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-slate-300 text-[11px] md:text-[8px] font-black uppercase font-mono">
-                                                {p.commission}% comisión
+                                                Sin comisión
                                             </span>
                                             {billingCycle === 'annual' && p.price > 0 && (
                                                 <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-[#00df82] text-[11px] md:text-[8px] font-black uppercase border border-emerald-500/20">
@@ -479,7 +479,7 @@ export default function BillingPage() {
                             </div>
                             <div className="flex items-center justify-between text-xs md:text-[10px] font-bold uppercase">
                                 <span className="text-slate-400">Comisión</span>
-                                <span className="text-slate-900 dark:text-white font-mono">{confirmPlan?.commission ?? 0}%</span>
+                                <span className="text-slate-900 dark:text-white font-mono">Sin comisión</span>
                             </div>
                             <div className="flex items-center justify-between text-xs md:text-[10px] font-bold uppercase">
                                 <span className="text-slate-400">Aplica desde</span>

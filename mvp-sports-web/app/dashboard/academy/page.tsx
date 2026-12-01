@@ -15,7 +15,6 @@ import {
     BlockedIcon,
     Calendar03Icon,
     Cancel01Icon,
-    CheckmarkCircle02Icon,
     ArrowDown01Icon,
     Clock01Icon,
     Grid02Icon,

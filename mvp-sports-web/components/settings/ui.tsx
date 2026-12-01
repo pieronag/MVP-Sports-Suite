@@ -18,10 +18,9 @@ export const DEFAULT_SETTINGS: SettingsData = {
     platformName: 'MVP Sports Suite', supportEmail: 'central@mvpsports.cl', maintenanceMode: false,
     corporateData: { rut: '78.392.951-1', razonSocial: 'ORION TECHNOLOGY SpA', direccion: 'San Pedro 1417, Rancagua', giro: 'Desarrollo de Software', representante: 'Representante legal', emailFacturacion: 'soporte@mvpsports.cl' },
     plans: [
-        { id: 'free', name: 'Free', price: 0, commission: 4.0, priorityScore: 10, features: {} },
-        { id: 'basic', name: 'Básico', price: 29990, commission: 3.0, priorityScore: 30, features: { topPosition: true } },
-        { id: 'pro', name: 'Pro', price: 59990, commission: 2.0, priorityScore: 60, features: { topPosition: true, multiRecinto: true, analytics: true, marketing: true } },
-        { id: 'elite', name: 'Elite', price: 99990, commission: 0, priorityScore: 100, features: { topPosition: true, multiRecinto: true, analytics: true, marketing: true, support: true } }
+        { id: 'basic', name: 'Básico', price: 24990, commission: 0, priorityScore: 30, features: {} },
+        { id: 'pro', name: 'Pro', price: 34990, commission: 0, priorityScore: 60, features: { analytics: true } },
+        { id: 'elite', name: 'Club', price: 54990, commission: 0, priorityScore: 100, features: { analytics: true, multiRecinto: true, support: true } }
     ],
     paymentGateways: { mercadoPago: true },
     legal: { terms: 'Términos y condiciones de uso de la plataforma...', privacy: 'Política de privacidad y tratamiento de datos...' },

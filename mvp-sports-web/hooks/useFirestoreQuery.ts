@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  collection, query, where, orderBy, limit, getDocs, doc, getDoc, onSnapshot,
+  collection, query, getDocs, doc, getDoc, onSnapshot,
   QueryConstraint, type DocumentData, type FirestoreError,
 } from "firebase/firestore";
 import { useEffect } from "react";

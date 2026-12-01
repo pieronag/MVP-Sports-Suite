@@ -131,7 +131,6 @@ export default function Page() {
             const settingsSnap = await getDoc(doc(db, "settings", "global"));
             const settingsData = settingsSnap.exists() ? settingsSnap.data() : null;
             const globalPlans = settingsData?.plans || [];
-            const globalCommissionRate = typeof settingsData?.commissionRate === 'number' ? settingsData.commissionRate : 8;
 
             const tenantsSnap = await getDocs(collection(db, "tenants"));
             const tenants = tenantsSnap.docs.map(d => ({ ...d.data(), id: d.id }));
@@ -150,7 +149,7 @@ export default function Page() {
 
             for (let i = 0; i < toProcess.length; i++) {
                 const t = toProcess[i];
-                const { amount: total, breakdown } = invoiceFor(t, monthlyBookings, globalPlans, globalCommissionRate);
+                const { amount: total, breakdown } = invoiceFor(t, monthlyBookings, globalPlans);
                 if (total <= 0) continue;
 
                 await addDoc(collection(db, "invoices"), {
@@ -468,7 +467,7 @@ export default function Page() {
                                                 {inv.breakdown?.planName?.toUpperCase() || 'BASE'}
                                             </span>
                                             <p className="text-[11px] md:text-[8px] font-bold text-slate-400 uppercase tracking-tighter">
-                                                Com. {inv.breakdown?.commissionRate || 0}% · Base {formatCLP(inv.breakdown?.totalRevenue || 0)}
+                                                Cuota fija · Reservas {formatCLP(inv.breakdown?.totalRevenue || 0)} (sin comisión)
                                             </p>
                                         </div>
                                     </td>
@@ -476,7 +475,7 @@ export default function Page() {
                                         <div className="flex flex-col items-end">
                                             <p className="text-sm font-black text-slate-900 dark:text-white font-mono">{formatCLP(inv.amount)}</p>
                                             <p className="text-[11px] md:text-[8px] font-bold text-slate-400 uppercase tracking-tighter mt-0.5">
-                                                Plan {formatCLP(inv.breakdown?.planCost || 0)} + Com. {formatCLP(inv.breakdown?.commissionTotal || 0)}
+                                                Cuota del plan {formatCLP(inv.breakdown?.planCost || 0)}
                                             </p>
                                         </div>
                                     </td>

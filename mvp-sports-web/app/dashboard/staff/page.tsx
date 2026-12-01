@@ -5,7 +5,7 @@ import { postApi, getApi } from "@/services/client/apiClient";
 import { HugeiconsIcon } from "@hugeicons/react";
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { db, auth } from '@/services/client/firebase';
+import { auth } from '@/services/client/firebase';
 import { updateStaffPassword } from './actions';
 import { auditService } from '@/services/client/auditService';
 import { TarjetaKpi } from '@/components/ui/DashboardWidgets';

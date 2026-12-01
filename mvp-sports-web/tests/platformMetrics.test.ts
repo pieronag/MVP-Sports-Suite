@@ -30,11 +30,12 @@ describe("platformMetrics", () => {
         { tenantId: "b", rawDate: "2026-10", status: "Pendiente", amount: 999 },
       ],
     });
-    // 20000*5% + 10000*10% + 5000*10%
-    expect(m.kpis).toEqual({ gmv: 35000, commission: 2500, plans: 70000, pending: 21500 });
-    expect(m.prevKpis).toMatchObject({ gmv: 40000, commission: 2000, pending: 999 });
+    // Modelo v3: sin comisión por reserva; el volumen (GMV) sigue medido y los ingresos son las cuotas
+    expect(m.kpis).toEqual({ gmv: 35000, commission: 0, plans: 70000, pending: 21500 });
+    expect(m.prevKpis).toMatchObject({ gmv: 40000, commission: 0, pending: 999 });
     expect(m.collectedPct).toBe(70);
-    expect(m.weekly.map((w) => w.comisiones)).toEqual([1500, 0, 0, 1000]);
+    // Sin comisión por reserva (modelo v3): la serie semanal de comisiones queda en cero
+    expect(m.weekly.map((w) => w.comisiones)).toEqual([0, 0, 0, 0]);
     expect(m.methods.map((x) => x.label)).toEqual(["Mercado Pago", "Efectivo", "Inasistencia"]);
     expect(m.debts).toEqual([{ id: "b", name: "B", commission: 1500, total: 21500, overdue: true }]);
     expect(m.top[0]).toEqual({ name: "A", value: 20000, count: 1 });

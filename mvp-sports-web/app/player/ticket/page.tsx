@@ -349,7 +349,7 @@ export default function TicketPage() {
             </div>
             <div className={`p-5 flex gap-3 border-t ${isDark ? "border-white/6" : "border-slate-200"}`}>
               <button onClick={handleShare} className="flex-1 h-12 rounded-md bg-emerald-500 text-white font-semibold text-[12px] flex items-center justify-center gap-2 transition-all active:scale-[0.98]">
-                <Share2 size={16} /> Compartir
+                <Share2 size={16} /> {copied ? "¡Copiado!" : sharing ? "Copiando…" : "Compartir"}
               </button>
               <button onClick={() => setShowClaimModal(false)} className={`h-12 px-5 rounded-md font-semibold text-[12px] transition-all active:scale-[0.98] ${isDark ? "bg-white/6 text-slate-300 hover:bg-white/10" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>Cerrar</button>
             </div>

@@ -29,7 +29,7 @@ export function computeOverview(i: OverviewInput) {
 
   // Reservas con ingreso del periodo
   const income = i.bookings.filter((b) => countsAsIncome(b) && b.start && inPeriod(chileMonthDay(b.start).month));
-  const commission = income.reduce((s, b) => s + b.price * (commissionRateFor(tenantById.get(b.tenantId), i.plans, i.defaultRate) / 100), 0);
+  const commission = income.reduce((s, b) => s + b.price * (commissionRateFor() / 100), 0);
 
   // Facturado y pagado: por el periodo que liquida cada factura
   const paidInPeriod = i.invoices.filter((inv) => isPaid(inv) && inPeriod(invoicePeriod(inv)));

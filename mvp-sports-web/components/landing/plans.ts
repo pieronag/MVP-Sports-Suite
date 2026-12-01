@@ -23,38 +23,32 @@ export const FEATURE_LABELS: { key: keyof PlanFeatures; label: string }[] = [
   { key: "support", label: "Soporte 24/7" },
 ];
 
+// Oferta v3 (founder/offer.md): cuota fija mensual, 0% de comisión en todos los planes.
+// El id "elite" se mantiene porque los recintos ya contratados lo tienen guardado; se muestra como "Club".
 export const DEFAULT_PLANS: PlanConfig[] = [
-  {
-    id: "free",
-    name: "Free",
-    price: 0,
-    commission: 4.0,
-    priorityScore: 10,
-    features: {},
-  },
   {
     id: "basic",
     name: "Básico",
-    price: 29990,
-    commission: 3.0,
+    price: 24990,
+    commission: 0,
     priorityScore: 30,
-    features: { topPosition: true },
+    features: {},
   },
   {
     id: "pro",
     name: "Pro",
-    price: 59990,
-    commission: 2.0,
+    price: 34990,
+    commission: 0,
     priorityScore: 60,
-    features: { topPosition: true, multiRecinto: true, analytics: true, marketing: true },
+    features: { analytics: true },
   },
   {
     id: "elite",
-    name: "Elite",
-    price: 99990,
+    name: "Club",
+    price: 54990,
     commission: 0,
     priorityScore: 100,
-    features: { topPosition: true, multiRecinto: true, analytics: true, marketing: true, support: true },
+    features: { analytics: true, multiRecinto: true, support: true },
   },
 ];
 
