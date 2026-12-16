@@ -92,7 +92,6 @@ export const PLAN_INCLUDES: Record<string, { intro?: string; items: string[] }> 
       "Torneos e inscripciones online",
       "Academias y clases",
       "Varios recintos en un solo panel",
-      "Personal sin límite",
       "Soporte prioritario 24/7",
     ],
   },

@@ -1,4 +1,5 @@
 "use client";
+import { courtLimitError } from "@/utils/planLimits";
 import { hideBrokenImg } from "@/utils/img";
 import CourtFleet from "@/components/courts/CourtFleet";
 import { PanelHeader, StatMini } from "@/components/courts/ui";
@@ -377,6 +378,8 @@ export default function CourtsPage() {
                     status: 'SUCCESS'
                 });
             } else {
+                const limitMsg = courtLimitError((selectedVenue as { planId?: string }).planId, courts.length);
+                if (limitMsg) return showToast(limitMsg, 'error');
                 const res = await addDoc(collection(db, "courts"), { ...courtData, createdAt: new Date() });
                 setCourts(prev => [...prev, { id: res.id, ...courtData } as Court]);
                 setVenues(prev => prev.map(v => v.id === selectedVenue.id ? { ...v, realCourtCount: (v.realCourtCount || 0) + 1 } : v));

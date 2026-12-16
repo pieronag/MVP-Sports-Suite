@@ -48,9 +48,10 @@ describe("roles", () => {
   it("un jugador sí puede editar su nombre", async () => {
     await assertSucceeds(updateDoc(doc(as("player1"), "users/player1"), {displayName: "Nuevo"}));
   });
-  it("un jugador puede eliminar su propia cuenta pero no la de otro", async () => {
+  // La cuenta propia se elimina por /api/account/delete (el servidor limpia Auth y datos); desde el cliente nadie borra perfiles
+  it("un jugador no borra perfiles desde el cliente, ni el suyo ni uno ajeno", async () => {
     await assertFails(deleteDoc(doc(as("player1"), "users/managerA")));
-    await assertSucceeds(deleteDoc(doc(as("player1"), "users/player1")));
+    await assertFails(deleteDoc(doc(as("player1"), "users/player1")));
   });
   it("registro propio solo como jugador", async () => {
     await assertFails(setDoc(doc(as("nuevo"), "users/nuevo"), {role: "owner"}));
@@ -80,15 +81,19 @@ describe("alcance por recinto", () => {
 });
 
 describe("reservas", () => {
-  it("un jugador no crea reservas pagadas", async () => {
+  // Las reservas de cancha solo las crea el servidor tras verificar el pago; el jugador solo registra partidos internos
+  it("un jugador no crea reservas de cancha, ni pagadas ni pendientes", async () => {
     await assertFails(setDoc(doc(as("player1"), "bookings/x"), {tenantId: "A", userId: "player1", paymentStatus: "paid"}));
-    await assertSucceeds(setDoc(doc(as("player1"), "bookings/y"), {tenantId: "A", userId: "player1", paymentStatus: "pending"}));
+    await assertFails(setDoc(doc(as("player1"), "bookings/y"), {tenantId: "A", userId: "player1", paymentStatus: "pending"}));
+    await assertSucceeds(setDoc(doc(as("player1"), "bookings/z"), {userId: "player1", isInternalMatch: true}));
   });
   it("un jugador no marca su reserva como pagada", async () => {
     await assertFails(updateDoc(doc(as("player1"), "bookings/bA"), {paymentStatus: "paid"}));
   });
-  it("el manager del recinto sí cobra la reserva", async () => {
-    await assertSucceeds(updateDoc(doc(as("managerA"), "bookings/bA"), {paymentStatus: "paid"}));
+  // El estado de pago lo fija solo el servidor (webhook de Mercado Pago); el personal sí edita notas
+  it("el manager no cambia el pago a mano pero sí edita la reserva de su recinto", async () => {
+    await assertFails(updateDoc(doc(as("managerA"), "bookings/bA"), {paymentStatus: "paid"}));
+    await assertSucceeds(updateDoc(doc(as("managerA"), "bookings/bA"), {notes: "Llega 10 minutos tarde"}));
   });
 });
 
@@ -144,8 +149,9 @@ describe("equipos, reseñas y disponibilidad", () => {
   it("no se crea un equipo a nombre de otro", async () => {
     await assertFails(setDoc(doc(as("player1"), "teams/t2"), {ownerId: "captain", members: ["captain"]}));
   });
-  it("solo el titular de la reserva la reseña", async () => {
-    await assertSucceeds(setDoc(doc(as("player1"), "reviews/r1"), {bookingId: "bA", userId: "player1", rating: 5}));
+  // Las reseñas se crean por /api/reviews (valida que jugó, una por reserva); desde el cliente no se escriben
+  it("nadie escribe reseñas desde el cliente", async () => {
+    await assertFails(setDoc(doc(as("player1"), "reviews/r1"), {bookingId: "bA", userId: "player1", rating: 5}));
     await assertFails(setDoc(doc(as("player2"), "reviews/r2"), {bookingId: "bA", userId: "player2", rating: 1}));
   });
   it("un jugador no lee reservas ajenas pero sí la disponibilidad", async () => {

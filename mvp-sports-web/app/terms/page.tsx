@@ -14,7 +14,7 @@ import {
   Shield01Icon,
 } from "@hugeicons/core-free-icons";
 import LegalPage, { Bullets, Card, type LegalSection } from "../../components/legal/LegalPage";
-import { LEGAL_ENTITY, LEGAL_UPDATED } from "../../components/legal/entity";
+import { LEGAL_ENTITY, TERMS_UPDATED } from "../../components/legal/entity";
 
 const identity = [LEGAL_ENTITY.legalName, LEGAL_ENTITY.rut && `RUT ${LEGAL_ENTITY.rut}`, LEGAL_ENTITY.address].filter(Boolean).join(", ");
 
@@ -272,7 +272,7 @@ export default function TermsPage() {
       eyebrow="Documento legal"
       title="Términos y"
       highlight="Condiciones"
-      updated={LEGAL_UPDATED}
+      updated={TERMS_UPDATED}
       sections={sections}
       intro={
         <>

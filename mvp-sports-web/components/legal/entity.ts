@@ -9,3 +9,5 @@ export const LEGAL_ENTITY = {
 };
 
 export const LEGAL_UPDATED = "10 de octubre de 2026";
+// Términos: prueba gratis, garantía y cuota fija sin comisión
+export const TERMS_UPDATED = "16 de diciembre de 2026";
