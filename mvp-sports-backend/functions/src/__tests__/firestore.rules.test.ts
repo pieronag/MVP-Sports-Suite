@@ -92,6 +92,28 @@ describe("reservas", () => {
   });
 });
 
+describe("permisos por plan", () => {
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, "users/managerB"), {role: "manager", tenantIds: ["B"], tenantId: "B"});
+      await setDoc(doc(db, "tenants/A"), {name: "Recinto A", ownerId: "ownerA", features: {tournaments: false, academy: false}});
+      await setDoc(doc(db, "tenants/B"), {name: "Recinto B", ownerId: "ownerB", features: {tournaments: true, academy: true}});
+    });
+  });
+  it("un recinto sin el permiso no crea torneos ni academias", async () => {
+    await assertFails(setDoc(doc(as("managerA"), "tournaments/t1"), {tenantId: "A", name: "Copa"}));
+    await assertFails(setDoc(doc(as("managerA"), "academy_classes/a1"), {tenantId: "A", name: "Clase"}));
+  });
+  it("un recinto Club sí crea torneos y academias", async () => {
+    await assertSucceeds(setDoc(doc(as("managerB"), "tournaments/t2"), {tenantId: "B", name: "Copa"}));
+    await assertSucceeds(setDoc(doc(as("managerB"), "academy_classes/a2"), {tenantId: "B", name: "Clase"}));
+  });
+  it("sin recinto asignado no se crea un torneo", async () => {
+    await assertFails(setDoc(doc(as("managerA"), "tournaments/t3"), {ownerId: "managerA", name: "Copa"}));
+  });
+});
+
 describe("equipos, reseñas y disponibilidad", () => {
   beforeEach(async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {

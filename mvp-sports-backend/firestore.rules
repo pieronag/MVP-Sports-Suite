@@ -84,6 +84,15 @@ service cloud.firestore {
         : (isSuperAdmin() || (isManager() && data.get('ownerId', '') == request.auth.uid));
     }
 
+    // Permiso del plan del recinto (features copiadas del plan: tournaments, academy...).
+    // Solo bloquea si el plan lo deja explícitamente en false. Sin recinto, solo superadmin.
+    function planAllows(data, feature) {
+      return isSuperAdmin() || (
+        data.get('tenantId', '') != ''
+        && get(/databases/$(database)/documents/tenants/$(data.tenantId)).data.get('features', {}).get(feature, true) != false
+      );
+    }
+
     // ==========================================
     // 🔒 CAMPOS PRIVILEGIADOS DE USUARIO
     // ==========================================
@@ -462,9 +471,9 @@ service cloud.firestore {
 
     match /tournaments/{id} {
       allow read: if true;
-      allow create: if canManageScoped(request.resource.data);
+      allow create: if canManageScoped(request.resource.data) && planAllows(request.resource.data, 'tournaments');
       // Al editar se valida también el resultado: antes se podía mover a un recinto ajeno
-      allow update: if canManageScoped(resource.data) && canManageScoped(request.resource.data);
+      allow update: if canManageScoped(resource.data) && canManageScoped(request.resource.data) && planAllows(request.resource.data, 'tournaments');
       allow delete: if canManageScoped(resource.data);
     }
 
@@ -488,9 +497,9 @@ service cloud.firestore {
 
     match /academy_classes/{id} {
       allow read: if true;
-      allow create: if canManageScoped(request.resource.data);
+      allow create: if canManageScoped(request.resource.data) && planAllows(request.resource.data, 'academy');
       // Al editar se valida también el resultado: antes se podía mover a un recinto ajeno
-      allow update: if canManageScoped(resource.data) && canManageScoped(request.resource.data);
+      allow update: if canManageScoped(resource.data) && canManageScoped(request.resource.data) && planAllows(request.resource.data, 'academy');
       allow delete: if canManageScoped(resource.data);
     }
 
