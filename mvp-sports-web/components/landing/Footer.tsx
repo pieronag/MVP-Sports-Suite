@@ -7,10 +7,10 @@ interface FooterProps {
 }
 
 const productLinks = [
-  { href: "#como-funciona", label: "Cómo funciona" },
-  { href: "#player-functions", label: "Jugadores" },
-  { href: "#owners", label: "Recintos" },
-  { href: "#planes", label: "Planes" },
+  { href: "/#como-funciona", label: "Cómo funciona" },
+  { href: "/#player-functions", label: "Jugadores" },
+  { href: "/recintos", label: "Recintos" },
+  { href: "/recintos#planes", label: "Planes" },
 ];
 
 const supportLinks = [
@@ -34,13 +34,13 @@ export default function Footer({ onRegisterClick }: FooterProps) {
               La plataforma para reservar canchas y gestionar complejos deportivos en Chile.
               Reserva, paga y juega desde un solo lugar.
             </p>
-            <button
+            {onRegisterClick && <button
               type="button"
               onClick={onRegisterClick}
               className="hidden md:inline-flex items-center justify-center px-4 md:px-6 py-2.5 md:py-3 text-[10px] md:text-[11px] font-black uppercase tracking-[0.15em] md:tracking-[0.18em] text-slate-950 bg-[#00df82] rounded-md hover:bg-[#3affa0] transition-all shadow-[0_0_30px_rgba(0,223,130,0.25)] active:scale-95 cursor-pointer"
             >
               Crear cuenta gratis
-            </button>
+            </button>}
           </div>
 
           {/* Producto */}

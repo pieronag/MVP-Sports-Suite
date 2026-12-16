@@ -46,7 +46,7 @@ test.describe("Cuenta y acceso", () => {
   });
 
   test("registro → sin verificar no entra → verificado entra → elimina su cuenta", async ({ page, isMobile }) => {
-    test.skip(isMobile, "Crea y borra una cuenta real: basta una vez");
+    test.skip(isMobile && !process.env.E2E_MOBILE_ALL, "Crea y borra una cuenta real: basta una vez");
     test.setTimeout(150_000);
     // Cuenta propia de esta prueba (se crea y se borra aquí): no toca al jugador de prueba que usan las demás
     const email = "e2e.registro@example.test", password = `Reg-${Date.now().toString(36)}-Ok9`;

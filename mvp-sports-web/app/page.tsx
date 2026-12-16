@@ -7,52 +7,29 @@ import TrustBand from "../components/landing/TrustBand";
 import HowItWorks from "../components/landing/HowItWorks";
 import AppFunctions from "../components/landing/AppFunctions";
 import SupportedSports from "../components/landing/SupportedSports";
-import AdminPreview from "../components/landing/AdminPreview";
-import Pricing from "../components/landing/Pricing";
-import IntegracionesSection from "../components/landing/IntegracionesSection";
 import FinalCta from "../components/landing/FinalCta";
+import Faq from "../components/landing/Faq";
 import Footer from "../components/landing/Footer";
 import ScrollToTop from "../components/landing/ScrollToTop";
 
 const RegistrationModal = dynamic(() => import("../components/landing/RegistrationModal"));
 
+// Landing de jugadores. La de recintos vive en /recintos (components/landing/VenueLanding.tsx).
 export default function Home() {
   const [isRegisterOpen, setIsRegisterOpen] = useState(false);
+  const openRegister = () => setIsRegisterOpen(true);
 
   return (
     <main className="min-h-screen bg-slate-950 selection:bg-[#00df82] selection:text-slate-950">
-      <Navbar onRegisterClick={() => setIsRegisterOpen(true)} />
-
-      {/* HERO */}
-      <Hero onRegisterClick={() => setIsRegisterOpen(true)} />
-
-      {/* TRUST / STATS BAND */}
+      <Navbar onRegisterClick={openRegister} />
+      <Hero onRegisterClick={openRegister} />
       <TrustBand />
-
-      {/* HOW IT WORKS */}
       <HowItWorks />
-
-      {/* PLAYER FEATURES - Bento Grid */}
-      <AppFunctions onRegisterClick={() => setIsRegisterOpen(true)} />
-
-      {/* SPORTS */}
+      <AppFunctions onRegisterClick={openRegister} />
       <SupportedSports />
-
-      {/* OWNER MANAGEMENT */}
-      <AdminPreview onRegisterClick={() => setIsRegisterOpen(true)} />
-
-      {/* PRICING PLANS */}
-      <Pricing />
-
-      {/* INTEGRATIONS */}
-      <IntegracionesSection />
-
-      {/* FINAL CTA */}
-      <FinalCta onRegisterClick={() => setIsRegisterOpen(true)} />
-
-      <Footer
-        onRegisterClick={() => setIsRegisterOpen(true)}
-      />
+      <Faq audience="players" />
+      <FinalCta onRegisterClick={openRegister} />
+      <Footer onRegisterClick={openRegister} />
       <ScrollToTop />
       <RegistrationModal isOpen={isRegisterOpen} onClose={() => setIsRegisterOpen(false)} />
     </main>

@@ -7,7 +7,7 @@ const PNG_1PX = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfF
 
 test.describe("Imágenes", () => {
   test("sube, entrega con caché y rechaza lo que no corresponde", async ({ request, isMobile }) => {
-    test.skip(isMobile, "Solo API: basta una vez");
+    test.skip(isMobile && !process.env.E2E_MOBILE_ALL, "Solo API: basta una vez");
     test.skip(!(await exists(env.E2E_PLAYER_EMAIL)), "Sin jugador de prueba");
     const token = await idToken(env.E2E_PLAYER_EMAIL, env.E2E_PLAYER_PASSWORD);
     const auth = { Authorization: `Bearer ${token}` };

@@ -19,7 +19,7 @@ const GET_ROUTES = ["/api/mercadopago/cards", "/api/mercadopago/status", "/api/p
 const PUBLIC_OK = new Set(["/api/auth/email"]);
 
 test.describe.configure({ mode: "serial" });
-test.skip(({ isMobile }) => isMobile, "La API es la misma en celular");
+test.skip(({ isMobile }) => isMobile && !process.env.E2E_MOBILE_ALL, "La API es la misma en celular");
 
 let T: Record<"player" | "playerB" | "manager" | "owner" | "admin", string>;
 test.beforeAll(async () => {

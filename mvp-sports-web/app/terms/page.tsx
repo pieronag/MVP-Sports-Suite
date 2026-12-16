@@ -215,7 +215,7 @@ const sections: LegalSection[] = [
       <>
         <Bullets
           items={[
-            <>El recinto elige un plan con una cuota mensual fija. MVP Sports no cobra comisión por las reservas, ni por las que hace el recinto ni por las que llegan desde la app. Los valores vigentes están publicados en la sección <Link href="/#planes" className="text-white underline hover:text-[#00df82]">Planes</Link>.</>,
+            <>El recinto elige un plan con una cuota mensual fija. MVP Sports no cobra comisión por las reservas, ni por las que hace el recinto ni por las que llegan desde la app. Los valores vigentes están publicados en la sección <Link href="/recintos#planes" className="text-white underline hover:text-[#00df82]">Planes</Link>.</>,
             "Prueba gratis: los primeros 14 días desde que se crea el recinto no se cobra cuota. La primera factura descuenta la parte del mes que cubrió la prueba.",
             "Garantía: durante los 60 días siguientes al fin de la prueba, el dueño puede pedir la garantía desde Pagos y Planes si MVP Sports no le ahorró tiempo ni subió su ocupación. Ese mes siguiente no se cobra la cuota. Se usa una sola vez por recinto.",
             "El día 1 de cada mes MVP Sports emite la factura por la cuota mensual del plan. El recinto tiene 10 días corridos para pagarla; si no lo hace, podemos suspender el acceso al panel hasta regularizar.",

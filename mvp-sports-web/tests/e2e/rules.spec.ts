@@ -12,7 +12,7 @@ const TENANT = "e2e-recinto-prueba", TENANT_B = "e2e-recinto-ajeno";
 const BOOKING_A = "E2ECHECKINAB12CD", BOOKING_B = "E2EAJENOZZ99XY";
 
 test.describe.configure({ mode: "serial" });
-test.skip(({ isMobile }) => isMobile, "Las reglas son las mismas en celular");
+test.skip(({ isMobile }) => isMobile && !process.env.E2E_MOBILE_ALL, "Las reglas son las mismas en celular");
 
 const apps: FirebaseApp[] = [];
 async function as(email: string, password: string): Promise<{ db: Firestore; uid: string }> {

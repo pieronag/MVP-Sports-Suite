@@ -10,8 +10,8 @@ import {
 const stats = [
   { icon: TrophyIcon, value: "6", label: "Deportes en una sola app" },
   { icon: CreditCardIcon, value: "100%", label: "Pagos online con Mercado Pago" },
-  { icon: Clock01Icon, value: "24/7", label: "Reserva desde tu celular" },
-  { icon: QrCode01Icon, value: "QR", label: "Acceso sin contacto al recinto" },
+  { icon: Clock01Icon, value: "24/7", label: "Reservas a cualquier hora" },
+  { icon: QrCode01Icon, value: "QR", label: "Entras al recinto con tu QR" },
 ];
 
 export default function TrustBand() {

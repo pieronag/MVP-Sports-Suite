@@ -53,7 +53,7 @@ export default function AppFunctions({ onRegisterClick }: { onRegisterClick: () 
                 <span className="text-gradient">AGENDAR CANCHAS.</span>
               </>
             }
-            description="Encuentra canchas cerca de ti, reserva al instante y paga online. Menos llamadas, más partidos."
+            description="Ve qué canchas están libres cerca de ti, reserva en segundos y paga online. Menos mensajes, más partidos."
           />
         </div>
 

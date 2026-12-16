@@ -830,7 +830,7 @@ return (
 
             {/* BARRA DE GUARDADO FIJA (solo infraestructura) */}
             {activeTab === 'config' && (
-                <div className="fixed bottom-0 left-0 right-0 z-40 px-4 pb-4 pointer-events-none">
+                <div className="fixed left-0 right-0 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] xl:bottom-0 z-40 px-4 pb-3 xl:pb-4 pointer-events-none">
                     <div className="max-w-6xl mx-auto pointer-events-auto rounded-md bg-white/95 dark:bg-[#0B0F19]/95 backdrop-blur-md border border-slate-200 dark:border-white/10 shadow-2xl px-5 py-3.5 flex items-center justify-between gap-4">
                         <div className="flex items-center gap-2">
                             <span className={`w-2 h-2 rounded-full ${dirty ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'}`} />

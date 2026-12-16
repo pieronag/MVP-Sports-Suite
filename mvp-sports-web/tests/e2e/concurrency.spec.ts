@@ -6,7 +6,7 @@ import { env, admin, exists, idToken } from "./helpers";
 const TENANT = "e2e-recinto-prueba";
 
 test.describe.configure({ mode: "serial" });
-test.skip(({ isMobile }) => isMobile, "Es lógica del servidor: basta una vez");
+test.skip(({ isMobile }) => isMobile && !process.env.E2E_MOBILE_ALL, "Es lógica del servidor: basta una vez");
 
 test("último cupo: inscripciones simultáneas no sobrepasan el cupo ni duplican", async ({ request }) => {
   test.skip(!(await exists(env.E2E_PLAYER_B_EMAIL)), "Sin datos de prueba (script de datos de prueba)");

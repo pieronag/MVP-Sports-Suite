@@ -34,7 +34,7 @@ const compactFeatures = [
   {
     icon: UserGroupIcon,
     title: "Roles y personal",
-    description: "Administradores, staff y supervisores con permisos.",
+    description: "Mánager y recepción, cada uno con sus permisos (Pro y Club).",
     accent: "text-emerald-400",
     border: "hover:border-emerald-500/30",
   },
@@ -60,7 +60,7 @@ export default function AdminPreview({ onRegisterClick }: { onRegisterClick: () 
                 <span className="text-gradient">COMPLEJO DEPORTIVO.</span>
               </>
             }
-            description="Un panel para manejar reservas, cobros online, personal y métricas de tu negocio. Menos planillas, más control."
+            description="Reservas, cobros online, personal y los números del negocio en un solo panel. Cuota mensual fija, sin comisión por reserva y 14 días gratis para probarlo."
           />
         </div>
 
@@ -93,8 +93,8 @@ export default function AdminPreview({ onRegisterClick }: { onRegisterClick: () 
               </h3>
             </div>
             <p className="relative z-10 text-xs md:text-sm text-slate-400 leading-relaxed">
-              Calendario visual por cancha, filtros por deporte, bloqueo por mantenimiento y control
-              total de cada horario.
+              Cada hora se vende una sola vez. Calendario por cancha, bloqueo por mantenimiento y
+              tarifas distintas para el día y la noche.
             </p>
             <HugeiconsIcon
               icon={Calendar03Icon}

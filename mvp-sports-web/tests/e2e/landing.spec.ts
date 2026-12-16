@@ -9,7 +9,7 @@ test.describe("Landing", () => {
   test("muestra el hero, el título y todas las secciones", async ({ page }) => {
     await expect(page).toHaveTitle(/MVP Sports/);
     await expect(page.getByRole("heading", { level: 1 })).toContainText(/TU CANCHA/i);
-    for (const id of ["como-funciona", "player-functions", "owners", "planes"]) {
+    for (const id of ["como-funciona", "player-functions", "deportes", "preguntas"]) {
       await expect(page.locator(`#${id}`)).toHaveCount(1);
     }
     expect(await noHorizontalScroll(page)).toBe(true);
@@ -24,11 +24,51 @@ test.describe("Landing", () => {
       await expect(header.getByRole("button", { name: "Registrarme" })).toBeHidden();
       await expect(async () => {
         if ((await menu.getAttribute("aria-expanded")) !== "true") await menu.click();
-        await expect(page.locator("#mobile-menu").getByRole("link", { name: /planes/i })).toBeVisible({ timeout: 2000 });
+        await expect(page.locator("#mobile-menu").getByRole("link", { name: /para recintos/i })).toBeVisible({ timeout: 2000 });
       }).toPass({ timeout: 30_000 });
     } else {
       await expect(header.getByRole("link", { name: "Ingresar" })).toBeVisible();
       await expect(header.getByRole("button", { name: "Registrarme" })).toBeVisible();
+    }
+  });
+
+  test("los enlaces de recintos llevan a /recintos", async ({ page }) => {
+    await expect(page.getByRole("link", { name: "Tengo un recinto" })).toHaveAttribute("href", "/recintos");
+    await expect(page.getByRole("link", { name: "Soy recinto deportivo" })).toHaveAttribute("href", "/recintos");
+    await expect(page.locator("#owners, #planes")).toHaveCount(0);
+  });
+
+  test("el FAQ es un acordeón: abrir una pregunta cierra la otra", async ({ page }) => {
+    const items = page.locator("#preguntas details");
+    await items.nth(0).locator("summary").click();
+    await items.nth(1).locator("summary").click();
+    await expect(items.nth(1)).toHaveAttribute("open", "");
+    await expect(items.nth(0)).not.toHaveAttribute("open", "");
+  });
+});
+
+test.describe("Landing de recintos", () => {
+  test.beforeEach(async ({ page }) => { await page.goto("/recintos"); });
+
+  test("muestra su hero, el panel, los planes y sus preguntas", async ({ page }) => {
+    await expect(page).toHaveTitle(/para recintos/i);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(/TU RECINTO/i);
+    for (const id of ["antes-ahora", "owners", "planes", "preguntas"]) {
+      await expect(page.locator(`#${id}`)).toHaveCount(1);
+    }
+    await expect(page.locator("#preguntas")).toContainText("comisión");
+    expect(await noHorizontalScroll(page)).toBe(true);
+  });
+
+  test("el menú lleva de vuelta a la landing de jugadores", async ({ page }) => {
+    if (isMobile(page)) {
+      const menu = page.getByRole("button", { name: /abrir menú/i });
+      await expect(async () => {
+        if ((await menu.getAttribute("aria-expanded")) !== "true") await menu.click();
+        await expect(page.locator("#mobile-menu").getByRole("link", { name: /para jugadores/i })).toBeVisible({ timeout: 2000 });
+      }).toPass({ timeout: 30_000 });
+    } else {
+      await expect(page.locator("header").getByRole("link", { name: /para jugadores/i })).toHaveAttribute("href", "/");
     }
   });
 

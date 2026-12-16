@@ -1,6 +1,12 @@
 import React from "react";
 import { SoccerIcon, PadelIcon, TennisIcon, BasketballIcon, VolleyballIcon } from "../icons/SportsIcons";
+import Image from "next/image";
 import SectionHeading from "./SectionHeading";
+
+const featured = [
+  { name: "Futbolito", kicker: "Pasto sintético · noche", src: "/landing/futbolito-noche.webp", alt: "Cancha de futbolito iluminada de noche", accent: "text-lime-400" },
+  { name: "Pádel", kicker: "Canchas de vidrio", src: "/landing/padel.webp", alt: "Cancha de pádel con paletas junto a la red al atardecer", accent: "text-blue-400" },
+];
 
 const sports = [
   { name: "Fútbol", icon: SoccerIcon, accent: "text-emerald-400", glow: "hover:shadow-[0_0_30px_-8px_rgba(16,185,129,0.5)]", ring: "border-emerald-500/20" },
@@ -13,7 +19,7 @@ const sports = [
 
 export default function SupportedSports() {
   return (
-    <section className="py-16 md:py-24 lg:py-28 relative z-10 border-y border-slate-800/50 bg-slate-900/30">
+    <section id="deportes" className="scroll-mt-24 py-16 md:py-24 lg:py-28 relative z-10 border-y border-slate-800/50 bg-slate-900/30">
       <div className="container mx-auto px-4 md:px-6">
         <SectionHeading
           align="center"
@@ -23,8 +29,28 @@ export default function SupportedSports() {
               UN DEPORTE, <span className="text-gradient">UNA PLATAFORMA.</span>
             </>
           }
-          description="Gestionamos la complejidad táctica y operativa de cada disciplina para que tú solo te preocupes de jugar."
+          description="Futbolito, pádel y más: cada recinto publica sus canchas, horarios y precios, y tú reservas todo desde la misma app."
         />
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+          {featured.map((f) => (
+            <figure key={f.name} className="relative overflow-hidden rounded-md border border-white/10 aspect-video group">
+              <Image
+                quality={90}
+                src={f.src}
+                alt={f.alt}
+                fill
+                sizes="(min-width: 768px) 50vw, 100vw"
+                className="object-cover transition-transform duration-700 group-hover:scale-105"
+              />
+              <div aria-hidden="true" className="absolute inset-0 bg-linear-to-t from-slate-950/90 via-slate-950/20 to-transparent" />
+              <figcaption className="absolute bottom-0 left-0 p-5 md:p-6">
+                <span className={`block text-[10px] font-black uppercase tracking-[0.2em] ${f.accent}`}>{f.kicker}</span>
+                <span className="block text-xl md:text-2xl font-black text-white uppercase tracking-tight">{f.name}</span>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
           {sports.map((sport) => {

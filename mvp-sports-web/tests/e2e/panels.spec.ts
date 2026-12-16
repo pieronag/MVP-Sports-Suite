@@ -56,7 +56,7 @@ test.describe("Panel del mánager", () => {
 
 test.describe("Configuración del complejo", () => {
   test("el dueño edita y guarda su recinto con las reglas publicadas", async ({ page, isMobile }) => {
-    test.skip(isMobile, "Escribe en la base: basta una vez");
+    test.skip(isMobile && !process.env.E2E_MOBILE_ALL, "Escribe en la base: basta una vez");
     test.skip(!(await exists(env.E2E_OWNER_EMAIL)), "Sin dueño de prueba");
     test.setTimeout(120_000);
     const errors = watchErrors(page);
@@ -104,7 +104,7 @@ test.describe("Configuración del complejo", () => {
 
 test.describe("Administración (superadmin)", () => {
   test("todas las pantallas de la plataforma cargan sin errores de permisos", async ({ page, isMobile }) => {
-    test.skip(isMobile, "Basta una vez");
+    test.skip(isMobile && !process.env.E2E_MOBILE_ALL, "Basta una vez");
     test.skip(!(await exists(env.E2E_ADMIN_EMAIL)), "Sin superadmin de prueba");
     test.setTimeout(180_000);
     const errors = watchErrors(page);
@@ -122,7 +122,7 @@ test.describe("Administración (superadmin)", () => {
 
 test.describe("Check-in con el código del ticket", () => {
   test("recepción escribe el código como sale en el ticket y registra el ingreso", async ({ page, isMobile }) => {
-    test.skip(isMobile, "Escribe en la base: basta una vez");
+    test.skip(isMobile && !process.env.E2E_MOBILE_ALL, "Escribe en la base: basta una vez");
     const booking = fs.existsSync(saPath) ? await admin().firestore().collection("bookings").doc("E2ECHECKINAB12CD").get() : null;
     test.skip(!booking?.exists || !!booking.data()?.checkIn || !(await exists(env.E2E_MANAGER_EMAIL)), "Sin reserva de prueba sin ingresar (se crea con el script de datos de prueba)");
     test.setTimeout(120_000);
@@ -158,7 +158,7 @@ test.describe("Check-in con el código del ticket", () => {
 
 test.describe("Estadísticas: partido interno (jugador)", () => {
   test("registra un partido interno con resultado y goles; queda en el historial sin sumar XP", async ({ page, isMobile }) => {
-    test.skip(isMobile, "Escribe en la base: basta una vez");
+    test.skip(isMobile && !process.env.E2E_MOBILE_ALL, "Escribe en la base: basta una vez");
     test.skip(!(await exists(env.E2E_PLAYER_EMAIL)), "Sin datos de prueba");
     test.setTimeout(120_000);
     const db = admin().firestore();
@@ -193,7 +193,7 @@ test.describe("Estadísticas: partido interno (jugador)", () => {
 
 test.describe("Liquidaciones", () => {
   test("el superadmin abre una liquidación y descarga su PDF", async ({ page, isMobile }) => {
-    test.skip(isMobile, "Basta una vez");
+    test.skip(isMobile && !process.env.E2E_MOBILE_ALL, "Basta una vez");
     test.skip(!(await exists(env.E2E_ADMIN_EMAIL)), "Sin superadmin de prueba");
     test.setTimeout(120_000);
     const errors = watchErrors(page);
@@ -220,7 +220,7 @@ test.describe("Liquidaciones", () => {
 
 test.describe("Canchas", () => {
   test("el dueño ve la flota de su recinto y la filtra por nombre", async ({ page, isMobile }) => {
-    test.skip(isMobile, "Basta una vez");
+    test.skip(isMobile && !process.env.E2E_MOBILE_ALL, "Basta una vez");
     test.skip(!(await exists(env.E2E_OWNER_EMAIL)), "Sin dueño de prueba");
     test.setTimeout(120_000);
     const errors = watchErrors(page);
@@ -239,7 +239,7 @@ test.describe("Canchas", () => {
 
 test.describe("Torneo por grupos", () => {
   test("el fixture muestra a qué grupo pertenece cada partido y una tabla por grupo", async ({ page, isMobile }) => {
-    test.skip(isMobile, "Basta una vez");
+    test.skip(isMobile && !process.env.E2E_MOBILE_ALL, "Basta una vez");
     test.skip(!(await exists(env.E2E_OWNER_EMAIL)), "Sin dueño de prueba");
     test.setTimeout(120_000);
     const { groups } = await import("../../utils/fixture");
@@ -269,7 +269,7 @@ test.describe("Torneo por grupos", () => {
 
 test.describe("Sorteo del fixture", () => {
   test("validar, sacar bolillas y lanzar el torneo guarda el fixture", async ({ page, isMobile }) => {
-    test.skip(isMobile, "Basta una vez");
+    test.skip(isMobile && !process.env.E2E_MOBILE_ALL, "Basta una vez");
     test.skip(!(await exists(env.E2E_OWNER_EMAIL)), "Sin dueño de prueba");
     test.setTimeout(180_000);
     const owner = await admin().auth().getUserByEmail(env.E2E_OWNER_EMAIL);
@@ -302,7 +302,7 @@ test.describe("Sorteo del fixture", () => {
 
 test.describe("Reservar desde la ficha del recinto (jugador)", () => {
   test("elige día y hora, respeta el mantenimiento programado y lleva al pago con el precio de la tarifa", async ({ page, isMobile }) => {
-    test.skip(isMobile, "Basta una vez");
+    test.skip(isMobile && !process.env.E2E_MOBILE_ALL, "Basta una vez");
     test.skip(!(await exists(env.E2E_PLAYER_EMAIL)), "Sin datos de prueba");
     test.setTimeout(120_000);
     const db = admin().firestore();
@@ -342,7 +342,7 @@ test.describe("Reservar desde la ficha del recinto (jugador)", () => {
 
 test.describe("Partidos (jugador)", () => {
   test("abre la ficha de un equipo y la de un jugador publicados", async ({ page, isMobile }) => {
-    test.skip(isMobile, "Basta una vez");
+    test.skip(isMobile && !process.env.E2E_MOBILE_ALL, "Basta una vez");
     test.skip(!(await exists(env.E2E_PLAYER_B_EMAIL)), "Sin datos de prueba");
     test.setTimeout(120_000);
     const db = admin().firestore();
@@ -381,7 +381,7 @@ test.describe("Partidos (jugador)", () => {
   });
 
   test("publica su disponibilidad, valida la edición, la retira y reta a un equipo", async ({ page, isMobile }) => {
-    test.skip(isMobile, "Escribe en la base: basta una vez");
+    test.skip(isMobile && !process.env.E2E_MOBILE_ALL, "Escribe en la base: basta una vez");
     test.skip(!(await exists(env.E2E_PLAYER_B_EMAIL)), "Sin datos de prueba");
     test.setTimeout(150_000);
     const db = admin().firestore();
@@ -464,7 +464,7 @@ test.describe("Partidos (jugador)", () => {
 
 test.describe("Check-in: inasistencia", () => {
   test("una reserva que pasó la tolerancia se marca como inasistencia solo tras confirmar", async ({ page, isMobile }) => {
-    test.skip(isMobile, "Escribe en la base: basta una vez");
+    test.skip(isMobile && !process.env.E2E_MOBILE_ALL, "Escribe en la base: basta una vez");
     const db = admin().firestore();
     const base = (await db.collection("bookings").doc("E2ECHECKINAB12CD").get()).data();
     test.skip(!base || !(await exists(env.E2E_MANAGER_EMAIL)), "Sin datos de prueba");
@@ -506,7 +506,7 @@ test.describe("Check-in: inasistencia", () => {
 
 test.describe("Check-in escaneando el QR del ticket", () => {
   test("el QR del ticket del jugador, leído por recepción, registra el ingreso", async ({ page, browser, isMobile }) => {
-    test.skip(isMobile, "Escribe en la base: basta una vez");
+    test.skip(isMobile && !process.env.E2E_MOBILE_ALL, "Escribe en la base: basta una vez");
     const booking = await admin().firestore().collection("bookings").doc("E2ECHECKINAB12CD").get();
     test.skip(!booking.exists || !!booking.data()?.checkIn || !(await exists(env.E2E_MANAGER_EMAIL)), "Sin reserva de prueba sin ingresar");
     test.setTimeout(150_000);
@@ -541,21 +541,21 @@ test.describe("Check-in escaneando el QR del ticket", () => {
 
 test.describe("Usuarios (superadmin)", () => {
   test("lista solo jugadores: el superadmin y el personal no aparecen", async ({ page, isMobile }) => {
-    test.skip(isMobile, "Basta una vez");
+    test.skip(isMobile && !process.env.E2E_MOBILE_ALL, "Basta una vez");
     test.skip(!(await exists(env.E2E_ADMIN_EMAIL)), "Sin superadmin de prueba");
     test.setTimeout(120_000);
     await login(page, env.E2E_ADMIN_EMAIL, env.E2E_ADMIN_PASSWORD);
     await page.goto("/dashboard/users");
     await page.getByPlaceholder(/buscar/i).first().fill("E2E", { timeout: 30_000 });
     const main = page.locator("main");
-    await expect(main.getByText("Jugador E2E", { exact: true }).first()).toBeVisible({ timeout: 30_000 });
+    await expect(main.getByText("Jugador E2E", { exact: true }).locator("visible=true").first()).toBeVisible({ timeout: 30_000 });
     for (const staff of ["Admin E2E", "Mánager E2E", "Dueño E2E"]) await expect(main.getByText(staff, { exact: true })).toHaveCount(0);
   });
 });
 
 test.describe("Usuarios: suspender y activar (superadmin)", () => {
   test("busca sin tildes, suspende con confirmación desde la selección y vuelve a activar", async ({ page, isMobile }) => {
-    test.skip(isMobile, "Escribe en la base: basta una vez");
+    test.skip(isMobile && !process.env.E2E_MOBILE_ALL, "Escribe en la base: basta una vez");
     test.skip(!(await exists(env.E2E_ADMIN_EMAIL)) || !(await exists(env.E2E_PLAYER_B_EMAIL)), "Sin datos de prueba");
     test.setTimeout(150_000);
     const B = await admin().auth().getUserByEmail(env.E2E_PLAYER_B_EMAIL);
@@ -599,7 +599,7 @@ test.describe("Usuarios: suspender y activar (superadmin)", () => {
 
 test.describe("Dueños (superadmin)", () => {
   test("alta con su ficha en el servidor, no se borra un dueño con recintos y la baja elimina cuenta y ficha", async ({ page, request, isMobile }) => {
-    test.skip(isMobile, "Escribe en la base: basta una vez");
+    test.skip(isMobile && !process.env.E2E_MOBILE_ALL, "Escribe en la base: basta una vez");
     test.skip(!(await exists(env.E2E_ADMIN_EMAIL)) || !(await exists(env.E2E_OWNER_EMAIL)), "Sin datos de prueba");
     test.setTimeout(150_000);
     const EMAIL = "e2e.dueno.temporal@example.test";
@@ -722,7 +722,7 @@ test.describe("Red de recintos (superadmin)", () => {
 
 test.describe("Canchas › tarifas", () => {
   test("replicar un precio hacia abajo deja cambios pendientes y se guarda", async ({ page, isMobile }) => {
-    test.skip(isMobile, "Escribe en la base: basta una vez");
+    test.skip(isMobile && !process.env.E2E_MOBILE_ALL, "Escribe en la base: basta una vez");
     test.skip(!(await exists(env.E2E_OWNER_EMAIL)), "Sin dueño de prueba");
     test.setTimeout(120_000);
     const errors = watchErrors(page);

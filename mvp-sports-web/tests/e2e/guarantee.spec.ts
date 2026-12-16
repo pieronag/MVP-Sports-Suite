@@ -15,7 +15,7 @@ async function login(page: Page, email: string, password: string) {
 }
 
 test("el dueño pide la garantía una vez y el mes siguiente no se cobra", async ({ page, isMobile }) => {
-  test.skip(isMobile, "Escribe en la base: basta una vez");
+  test.skip(isMobile && !process.env.E2E_MOBILE_ALL, "Escribe en la base: basta una vez");
   test.skip(!(await exists(env.E2E_OWNER_EMAIL)), "Sin dueño de prueba (script de datos de prueba)");
   test.setTimeout(120_000);
   const ref = admin().firestore().collection("tenants").doc(TENANT);

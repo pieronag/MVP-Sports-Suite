@@ -223,7 +223,7 @@ export default function ComplexSettingsPage() {
       )}
 
       {form && (
-        <div className="fixed bottom-0 left-0 right-0 z-40 px-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] pointer-events-none md:hidden">
+        <div className="fixed left-0 right-0 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-40 px-4 pb-3 pointer-events-none md:hidden">
           <div className="pointer-events-auto rounded-md bg-white/95 dark:bg-[#0B0F19]/95 backdrop-blur-md border border-slate-200 dark:border-white/10 shadow-2xl px-4 py-3 flex items-center justify-between gap-3">
             <p className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">
               <span className={`w-2 h-2 rounded-full ${dirty ? "bg-amber-500 animate-pulse" : "bg-emerald-500 dark:bg-[#00df82]"}`} />

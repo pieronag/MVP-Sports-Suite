@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import SectionHeading from "./SectionHeading";
 import { usePlans } from "./usePlans";
 import { PLAN_CAPACITY, PLAN_INCLUDES } from "./plans";
@@ -21,6 +22,8 @@ export default function Pricing() {
 
   return (
     <section id="planes" className="py-16 md:py-24 lg:py-28 relative overflow-hidden bg-slate-950/40">
+      <Image quality={90} src="/landing/textura-pasto.webp" alt="" fill sizes="100vw" className="object-cover opacity-20 pointer-events-none" />
+      <div aria-hidden="true" className="absolute inset-0 bg-linear-to-b from-slate-950 via-slate-950/70 to-slate-950 pointer-events-none" />
       <div className="absolute top-1/3 right-0 w-[600px] h-[600px] bg-[#00df82]/5 blur-[120px] rounded-full pointer-events-none" aria-hidden="true" />
       <div className="absolute bottom-0 left-1/4 w-[400px] h-[400px] bg-emerald-500/5 blur-[100px] rounded-full pointer-events-none" aria-hidden="true" />
 
