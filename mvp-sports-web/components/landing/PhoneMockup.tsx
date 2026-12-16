@@ -1,4 +1,11 @@
-import Image from "next/image";
+// Versiones pregeneradas por scripts/resize-phone-screens.cjs (más el original a 1170px).
+// El navegador elige la que calza con la pantalla: achicar 4x una captura animada la deja borrosa.
+const SCREEN_WIDTHS = [300, 600, 900, 1170];
+const ORIGINAL_WIDTH = 1170;
+
+function withWidth(src: string, w: number): string {
+  return w === ORIGINAL_WIDTH ? src : src.replace(/\.webp$/, `-${w}.webp`);
+}
 
 type Screen = { src: string; alt: string };
 
@@ -60,15 +67,20 @@ export default function PhoneMockup({ screens, width, height }: Props) {
           {/* Pantallas reales de la app que se van turnando */}
           <div className="relative" style={{ aspectRatio: `${width} / ${height}` }}>
             {screens.map((s, i) => (
-              <Image
+              // eslint-disable-next-line @next/next/no-img-element -- srcset propio: versiones sin pérdida a 1x/2x/3x
+              <img
                 key={s.src}
-                src={s.src}
+                src={withWidth(s.src, 600)}
+                srcSet={SCREEN_WIDTHS.map((w) => `${withWidth(s.src, w)} ${w}w`).join(", ")}
+                // Ancho visible de la pantalla: el marco menos sus 10px de borde por lado
+                sizes="(min-width: 1024px) 270px, (min-width: 640px) 250px, 230px"
                 alt={s.alt}
-                fill
-                // Sin reprocesar: el archivo ya viene a 1170px sin pérdida, así el texto de la app se ve nítido
-                unoptimized
-                priority={i === 0}
-                className="phone-screen object-cover object-top"
+                width={width}
+                height={height}
+                decoding="async"
+                loading={i === 0 ? "eager" : "lazy"}
+                fetchPriority={i === 0 ? "high" : "auto"}
+                className="phone-screen absolute inset-0 h-full w-full object-cover object-top"
                 style={{
                   animationDuration: `${cycle}s`,
                   animationDelay: `${i * SCREEN_SECONDS - SCREEN_SECONDS * 0.15}s`,
