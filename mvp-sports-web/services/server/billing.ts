@@ -2,6 +2,7 @@ import "server-only";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { adminDb } from "./firebase-admin";
 import { chileDateTime, chileToday } from "@/utils/chileTime";
+import { guaranteeStatus, nextMonthKey } from "@/utils/trial";
 
 export class BillingError extends Error {
   constructor(message: string, public status = 400) { super(message); }
@@ -60,4 +61,18 @@ export async function applyAllDuePlanChanges(now = new Date()) {
   let applied = 0;
   for (const d of snap.docs) if (await applyDuePlanChange(d.id, now)) applied++;
   return applied;
+}
+
+// Garantía de 60 días: el dueño la pide una vez; el mes siguiente no se cobra la cuota
+export async function claimGuarantee(tenantId: string, uid: string, reason: string) {
+  const ref = adminDb().collection("tenants").doc(tenantId);
+  return adminDb().runTransaction(async (tx) => {
+    const t = (await tx.get(ref)).data();
+    if (!t) throw new BillingError("El recinto no existe.", 404);
+    const status = guaranteeStatus(t);
+    if (!status.ok) throw new BillingError(status.reason, 409);
+    const month = nextMonthKey();
+    tx.update(ref, { guaranteeClaimedAt: FieldValue.serverTimestamp(), guaranteeClaimedBy: uid, guaranteeWaiverMonth: month, guaranteeReason: reason.slice(0, 500) });
+    return { waiverMonth: month };
+  });
 }

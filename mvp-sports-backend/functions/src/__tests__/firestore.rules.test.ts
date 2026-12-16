@@ -114,6 +114,20 @@ describe("permisos por plan", () => {
   });
 });
 
+describe("prueba gratis y garantía", () => {
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), "users/ownerC"), {role: "owner", tenantIds: ["C"], tenantId: "C"});
+      await setDoc(doc(ctx.firestore(), "tenants/C"), {name: "Recinto C", ownerId: "ownerC", trialEndsAt: new Date("2026-01-01")});
+    });
+  });
+  it("el dueño no alarga su prueba ni se marca la garantía", async () => {
+    await assertFails(updateDoc(doc(as("ownerC"), "tenants/C"), {trialEndsAt: new Date("2030-01-01")}));
+    await assertFails(updateDoc(doc(as("ownerC"), "tenants/C"), {guaranteeWaiverMonth: "2026-02"}));
+    await assertSucceeds(updateDoc(doc(as("ownerC"), "tenants/C"), {description: "Nuevo texto"}));
+  });
+});
+
 describe("equipos, reseñas y disponibilidad", () => {
   beforeEach(async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {

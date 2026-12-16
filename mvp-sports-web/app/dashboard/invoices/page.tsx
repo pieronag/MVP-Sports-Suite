@@ -149,7 +149,7 @@ export default function Page() {
 
             for (let i = 0; i < toProcess.length; i++) {
                 const t = toProcess[i];
-                const { amount: total, breakdown } = invoiceFor(t, monthlyBookings, globalPlans);
+                const { amount: total, breakdown } = invoiceFor(t, monthlyBookings, globalPlans, selectedMonth);
                 if (total <= 0) continue;
 
                 await addDoc(collection(db, "invoices"), {

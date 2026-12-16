@@ -78,6 +78,8 @@ async function seed() {
     coordinates: { lat: -34.17, lng: -70.74 }, status: "inactive", debtStatus: "ok", planId: "elite", plan: "Club", planPrice: 54990,
     commission: 0, priorityScore: 100, features: CLUB_FEATURES, schedule, openTime: "09:00", closeTime: "23:59",
     sports: ["Pádel"], activeSports: ["Pádel"], pricing: { "Pádel": { weekday: hours, weekend: hours } }, description: "Recinto de prueba para la suite e2e. No es real.",
+    // Prueba gratis terminada hace 5 días: la garantía se puede pedir
+    trialEndsAt: Timestamp.fromDate(new Date(Date.now() - 5 * 86_400_000)), guaranteeClaimedAt: FieldValue.delete(), guaranteeClaimedBy: FieldValue.delete(), guaranteeWaiverMonth: FieldValue.delete(), guaranteeReason: FieldValue.delete(),
     isTestTenant: true, createdAt: FieldValue.serverTimestamp(),
   }, { merge: true });
   await db.collection("courts").doc(COURT).set({

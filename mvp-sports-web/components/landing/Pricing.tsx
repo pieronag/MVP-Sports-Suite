@@ -116,8 +116,8 @@ export default function Pricing() {
         </div>
 
         <div className="text-center mt-10 space-y-2">
-          <p className="text-sm text-slate-200 font-semibold">14 días gratis del plan Pro, sin pagar cuota.</p>
-          <p className="text-xs text-slate-400 font-medium">Garantía de 60 días: si no ahorras tiempo ni sube tu ocupación, no pagas el mes siguiente.</p>
+          <p className="text-sm text-slate-200 font-semibold">14 días gratis en cualquier plan, sin pagar cuota.</p>
+          <p className="text-xs text-slate-400 font-medium">Garantía de 60 días al terminar la prueba: si no ahorras tiempo ni sube tu ocupación, no pagas el mes siguiente. Se usa una vez por recinto.</p>
         </div>
 
         <p className="text-center text-xs text-slate-500 font-medium mt-12 max-w-xl mx-auto leading-relaxed">

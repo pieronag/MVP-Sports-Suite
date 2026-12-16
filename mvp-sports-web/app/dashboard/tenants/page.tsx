@@ -6,6 +6,7 @@ import { useFeedback } from "@/components/ui/Feedback";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Building01Icon, CheckmarkBadge01Icon, MoneyBag01Icon, Alert02Icon, Add01Icon, UserGroupIcon, Store01Icon, Cancel01Icon, Download01Icon, ArrowDownRight01Icon, ChartIncreaseIcon } from "@hugeicons/core-free-icons";
+import { trialEndFrom } from "@/utils/trial";
 import { collection, getDocs, doc, updateDoc, addDoc, deleteDoc, query, where, serverTimestamp } from "firebase/firestore";
 import { db } from "@/services/client/firebase";
 import { uploadImage } from "@/services/client/imageUpload";
@@ -156,7 +157,7 @@ export default function Page() {
                 await audit("RECINTO_EDITADO", `${data.name} (${wizard.editingId})`);
                 toast("Recinto actualizado");
             } else {
-                const ref = await addDoc(collection(db, "tenants"), { ...data, status: "Activo", debtStatus: "Al Día", createdAt: serverTimestamp() });
+                const ref = await addDoc(collection(db, "tenants"), { ...data, status: "Activo", debtStatus: "Al Día", createdAt: serverTimestamp(), trialEndsAt: trialEndFrom(new Date()) });
                 await audit("RECINTO_CREADO", `${data.name} (${ref.id})`);
                 toast("Recinto creado");
             }

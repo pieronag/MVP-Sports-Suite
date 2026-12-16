@@ -209,7 +209,8 @@ service cloud.firestore {
     function tenantProtectedKeys() {
       return ['ownerId', 'ownerIds', 'plan', 'planId', 'billingCycle', 'pendingPlanId', 'pendingPlanName', 'pendingPlanPrice',
               'pendingBillingCycle', 'scheduledChangeDate', 'lastPlanChange', 'features', 'commission', 'priorityScore',
-              'status', 'debt', 'debtStatus', 'rating', 'totalFeedbacks', 'ratingUpdatedAt'];
+              'status', 'debt', 'debtStatus', 'rating', 'totalFeedbacks', 'ratingUpdatedAt',
+              'trialEndsAt', 'guaranteeClaimedAt', 'guaranteeClaimedBy', 'guaranteeWaiverMonth', 'guaranteeReason'];
     }
 
     function hasTenantSecretFields() {

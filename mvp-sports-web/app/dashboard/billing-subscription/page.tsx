@@ -27,6 +27,8 @@ import {
     ArrowRight01Icon,
 } from '@hugeicons/core-free-icons';
 import { TarjetaKpi, PanelGlass } from '@/components/ui/DashboardWidgets';
+import TrialGuaranteeCard from '@/components/billing/TrialGuaranteeCard';
+import type { TrialFields } from '@/utils/trial';
 
 function PanelHeader({ titulo, desc, icon: Icon, action }: any) {
     let content: React.ReactNode;
@@ -66,7 +68,7 @@ const toDate = (d: any) => {
 };
 
 interface Plan { id: string; name: string; price: number; commission: number; priorityScore: number; features: { [key: string]: boolean }; }
-interface Tenant { id: string; name: string; planId: string; plan?: string; ownerId: string; nextBillingDate?: any; pendingPlanId?: string | null; pendingPlanName?: string | null; scheduledChangeDate?: any; billingCycle?: 'monthly' | 'annual'; }
+interface Tenant { id: string; name: string; planId: string; plan?: string; ownerId: string; nextBillingDate?: any; pendingPlanId?: string | null; pendingPlanName?: string | null; scheduledChangeDate?: any; billingCycle?: 'monthly' | 'annual'; trialEndsAt?: TrialFields['trialEndsAt']; guaranteeClaimedAt?: TrialFields['guaranteeClaimedAt']; guaranteeWaiverMonth?: string | null; }
 
 export default function BillingPage() {
     const { user } = useAuth();
@@ -195,6 +197,11 @@ export default function BillingPage() {
                     <HugeiconsIcon icon={DocumentCodeIcon} className="w-4 h-4 text-emerald-600 dark:text-[#00df82]" /> Historial de Pagos
                 </button>
             </div>
+
+            {activeTenant && (
+                <TrialGuaranteeCard key={activeTenant.id} tenantId={activeTenant.id} tenant={activeTenant} notify={showToast}
+                    onClaimed={(m) => setTenants(prev => prev.map(t => t.id === activeTenant.id ? { ...t, guaranteeClaimedAt: new Date(), guaranteeWaiverMonth: m } : t))} />
+            )}
 
             {/* KPIs */}
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4 [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1">
