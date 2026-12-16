@@ -18,9 +18,9 @@ export const DEFAULT_SETTINGS: SettingsData = {
     platformName: 'MVP Sports Suite', supportEmail: 'central@mvpsports.cl', maintenanceMode: false,
     corporateData: { rut: '78.392.951-1', razonSocial: 'ORION TECHNOLOGY SpA', direccion: 'San Pedro 1417, Rancagua', giro: 'Desarrollo de Software', representante: 'Representante legal', emailFacturacion: 'soporte@mvpsports.cl' },
     plans: [
-        { id: 'basic', name: 'Básico', price: 24990, commission: 0, priorityScore: 30, features: {} },
-        { id: 'pro', name: 'Pro', price: 34990, commission: 0, priorityScore: 60, features: { analytics: true, marketing: true, topPosition: true } },
-        { id: 'elite', name: 'Club', price: 54990, commission: 0, priorityScore: 100, features: { analytics: true, marketing: true, topPosition: true, multiRecinto: true, support: true } }
+        { id: 'basic', name: 'Básico', price: 24990, commission: 0, priorityScore: 30, features: { staff: false, tournaments: false, academy: false } },
+        { id: 'pro', name: 'Pro', price: 34990, commission: 0, priorityScore: 60, features: { analytics: true, marketing: true, topPosition: true, staff: true, tournaments: false, academy: false } },
+        { id: 'elite', name: 'Club', price: 54990, commission: 0, priorityScore: 100, features: { analytics: true, marketing: true, topPosition: true, multiRecinto: true, support: true, staff: true, tournaments: true, academy: true } }
     ],
     paymentGateways: { mercadoPago: true },
     legal: { terms: 'Términos y condiciones de uso de la plataforma...', privacy: 'Política de privacidad y tratamiento de datos...' },
@@ -39,6 +39,9 @@ export const benefitCatalog = [
     { key: 'analytics', label: 'Análisis de datos', icon: BarChartIcon },
     { key: 'marketing', label: 'Cupones y marketing', icon: MarketingIcon },
     { key: 'support', label: 'Soporte 24/7', icon: LifebuoyIcon },
+    { key: 'staff', label: 'Personal y roles', icon: UserGroupIcon },
+    { key: 'tournaments', label: 'Torneos', icon: TrophyIcon },
+    { key: 'academy', label: 'Academias', icon: BarChartIcon },
 ];
 
 export const formatCLP = (n: number) => new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(n || 0);

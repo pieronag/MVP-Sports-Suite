@@ -1,9 +1,9 @@
 "use client";
 import SectionHeading from "./SectionHeading";
 import { usePlans } from "./usePlans";
-import { FEATURE_LABELS } from "./plans";
+import { PLAN_CAPACITY, PLAN_INCLUDES } from "./plans";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Tick02Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
+import { Tick02Icon } from "@hugeicons/core-free-icons";
 
 const WHATSAPP_NUMBER = "56950194398";
 
@@ -39,6 +39,8 @@ export default function Pricing() {
           {plans.map((plan, idx) => {
             // El plan Pro es el recomendado: es el que incluye la prueba gratis de 14 días
             const isRecommended = plan.id === "pro";
+            const capacity = PLAN_CAPACITY[plan.id];
+            const includes = PLAN_INCLUDES[plan.id];
             return (
               <div
                 key={plan.id}
@@ -66,33 +68,37 @@ export default function Pricing() {
                   <p className="text-[11px] font-bold tracking-wide mt-1 text-emerald-400">
                     Sin comisión por reserva
                   </p>
+                  {capacity && (
+                    <div className="mt-4 grid grid-cols-2 gap-2">
+                      {[capacity.venues, capacity.courts].map((text) => (
+                        <span
+                          key={text}
+                          className="rounded-md bg-white/5 border border-white/10 px-2.5 py-2 text-[11px] font-bold text-white text-center leading-tight"
+                        >
+                          {text}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 <div className="h-px bg-white/5 my-6" />
 
-                <ul className="space-y-3 mb-7 flex-1">
-                  {FEATURE_LABELS.map((feat) => {
-                    const has = plan.features?.[feat.key] === true;
-                    return (
-                      <li key={feat.key} className="flex items-center gap-3">
-                        <span
-                          className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 ${
-                            has ? "bg-emerald-500/20 text-emerald-400" : "bg-slate-700/40 text-slate-600"
-                          }`}
-                        >
-                          {has ? (
-                            <HugeiconsIcon icon={Tick02Icon} className="w-3.5 h-3.5" strokeWidth={2.5} />
-                          ) : (
-                            <HugeiconsIcon icon={Cancel01Icon} className="w-3.5 h-3.5" strokeWidth={2.5} />
-                          )}
+                <div className="mb-7 flex-1">
+                  {includes?.intro && (
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-400 mb-3">{includes.intro}</p>
+                  )}
+                  <ul className="space-y-3">
+                    {(includes?.items ?? []).map((item) => (
+                      <li key={item} className="flex items-start gap-3">
+                        <span className="w-5 h-5 rounded-md flex items-center justify-center shrink-0 bg-emerald-500/20 text-emerald-400">
+                          <HugeiconsIcon icon={Tick02Icon} className="w-3.5 h-3.5" strokeWidth={2.5} />
                         </span>
-                        <span className={`text-xs font-medium ${has ? "text-slate-200" : "text-slate-600"}`}>
-                          {feat.label}
-                        </span>
+                        <span className="text-xs font-medium text-slate-200 leading-5">{item}</span>
                       </li>
-                    );
-                  })}
-                </ul>
+                    ))}
+                  </ul>
+                </div>
 
                 <button
                   onClick={() => openWhatsApp(plan.name, plan.price)}

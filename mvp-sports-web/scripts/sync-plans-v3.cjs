@@ -9,9 +9,9 @@ const APPLY = process.argv.includes("--apply");
 
 // Oferta v3 (founder/offer.md). Debe coincidir con components/landing/plans.ts
 const PLANS = [
-  { id: "basic", name: "Básico", price: 24990, commission: 0, priorityScore: 30, features: {} },
-  { id: "pro", name: "Pro", price: 34990, commission: 0, priorityScore: 60, features: { analytics: true, marketing: true, topPosition: true } },
-  { id: "elite", name: "Club", price: 54990, commission: 0, priorityScore: 100, features: { analytics: true, marketing: true, topPosition: true, multiRecinto: true, support: true } },
+  { id: "basic", name: "Básico", price: 24990, commission: 0, priorityScore: 30, features: { staff: false, tournaments: false, academy: false } },
+  { id: "pro", name: "Pro", price: 34990, commission: 0, priorityScore: 60, features: { analytics: true, marketing: true, topPosition: true, staff: true, tournaments: false, academy: false } },
+  { id: "elite", name: "Club", price: 54990, commission: 0, priorityScore: 100, features: { analytics: true, marketing: true, topPosition: true, multiRecinto: true, support: true, staff: true, tournaments: true, academy: true } },
 ];
 
 initializeApp({ credential: cert(sa) });

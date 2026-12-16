@@ -132,13 +132,13 @@ export default function Sidebar() {
                         </MenuGroup>
                         <MenuGroup title="Operación deportiva">
                             <NavItem href="/dashboard/calendar" active={pathname?.includes("/calendar")} icon={Calendar03Icon} onClick={() => setMobileOpen(false)}>Agenda de Canchas</NavItem>
-                            <NavItem href="/dashboard/tournaments" active={pathname?.includes("/tournaments")} icon={TrophyIcon} onClick={() => setMobileOpen(false)}>Torneos y Ligas</NavItem>
-                            <NavItem href="/dashboard/academy" active={pathname?.includes("/academy")} icon={Mortarboard01Icon} onClick={() => setMobileOpen(false)}>Academias Deportivas</NavItem>
+                            <NavItem href="/dashboard/tournaments" active={pathname?.includes("/tournaments")} icon={TrophyIcon} onClick={() => setMobileOpen(false)} locked={activeTenant && activeTenant.features && activeTenant.features.tournaments === false}>Torneos y Ligas</NavItem>
+                            <NavItem href="/dashboard/academy" active={pathname?.includes("/academy")} icon={Mortarboard01Icon} onClick={() => setMobileOpen(false)} locked={activeTenant && activeTenant.features && activeTenant.features.academy === false}>Academias Deportivas</NavItem>
                             <NavItem href="/dashboard/courts" active={pathname?.includes("/courts")} icon={FootballPitchIcon} onClick={() => setMobileOpen(false)}>Canchas e Instalaciones</NavItem>
                         </MenuGroup>
                         <MenuGroup title="Finanzas y equipo">
                             <NavItem href="/dashboard/finance" active={pathname?.includes("/finance")} icon={MoneyBag01Icon} onClick={() => setMobileOpen(false)} locked={activeTenant && activeTenant.features && activeTenant.features.analytics === false}>Control Financiero</NavItem>
-                            <NavItem href="/dashboard/staff" active={pathname?.includes("/staff")} icon={Briefcase01Icon} onClick={() => setMobileOpen(false)}>Personal y Staff</NavItem>
+                            <NavItem href="/dashboard/staff" active={pathname?.includes("/staff")} icon={Briefcase01Icon} onClick={() => setMobileOpen(false)} locked={activeTenant && activeTenant.features && activeTenant.features.staff === false}>Personal y Staff</NavItem>
                             <NavItem href="/dashboard/billing-subscription" active={pathname?.includes("/billing-subscription")} icon={CreditCardIcon} onClick={() => setMobileOpen(false)}>Mi Suscripción</NavItem>
                             <NavItem href="/dashboard/marketing/coupons" active={pathname?.includes("/marketing/coupons")} icon={DiscountTag01Icon} onClick={() => setMobileOpen(false)} locked={activeTenant && activeTenant.features && activeTenant.features.marketing === false}>Promociones y Cupones</NavItem>
                         </MenuGroup>

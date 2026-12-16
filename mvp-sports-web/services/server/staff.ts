@@ -23,6 +23,8 @@ export async function assertManagesVenues(callerUid: string, tenantIds: string[]
   const snaps = await Promise.all(tenantIds.map((id) => db.collection("tenants").doc(id).get()));
   const ownsAll = snaps.every((t) => { const d = t.data(); return !!d && (d.ownerId === callerUid || (d.ownerIds || []).includes(callerUid)); });
   if (!ownsAll) throw new StaffError("Solo puedes asignar personal a tus propios recintos.", 403);
+  // Personal y roles viene en los planes Pro y Club
+  if (snaps.some((t) => t.data()?.features?.staff === false)) throw new StaffError("Personal y roles está disponible desde el plan Pro.", 403);
   return role;
 }
 

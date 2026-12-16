@@ -9,7 +9,6 @@ import AppFunctions from "../components/landing/AppFunctions";
 import SupportedSports from "../components/landing/SupportedSports";
 import AdminPreview from "../components/landing/AdminPreview";
 import Pricing from "../components/landing/Pricing";
-import PlanSimulator from "../components/landing/PlanSimulator";
 import IntegracionesSection from "../components/landing/IntegracionesSection";
 import FinalCta from "../components/landing/FinalCta";
 import Footer from "../components/landing/Footer";
@@ -44,9 +43,6 @@ export default function Home() {
 
       {/* PRICING PLANS */}
       <Pricing />
-
-      {/* PLAN SIMULATOR */}
-      <PlanSimulator />
 
       {/* INTEGRATIONS */}
       <IntegracionesSection />
