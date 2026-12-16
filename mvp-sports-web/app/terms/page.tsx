@@ -215,8 +215,8 @@ const sections: LegalSection[] = [
       <>
         <Bullets
           items={[
-            <>El recinto elige un plan con un cargo mensual fijo y una comisión por reserva pagada en línea. Los valores vigentes están publicados en la sección <Link href="/#planes" className="text-white underline hover:text-[#00df82]">Planes</Link>.</>,
-            "El día 1 de cada mes MVP Sports emite la factura por el cargo fijo y las comisiones del mes anterior. El recinto tiene 10 días corridos para pagarla; si no lo hace, podemos suspender el acceso al panel hasta regularizar.",
+            <>El recinto elige un plan con una cuota mensual fija. MVP Sports no cobra comisión por las reservas, ni por las que hace el recinto ni por las que llegan desde la app. Los valores vigentes están publicados en la sección <Link href="/#planes" className="text-white underline hover:text-[#00df82]">Planes</Link>.</>,
+            "El día 1 de cada mes MVP Sports emite la factura por la cuota mensual del plan. El recinto tiene 10 días corridos para pagarla; si no lo hace, podemos suspender el acceso al panel hasta regularizar.",
             "El recinto conecta su propia cuenta de Mercado Pago y recibe directamente los pagos. Sus credenciales se guardan cifradas y solo se usan para cobrar y reembolsar sus reservas.",
             "El recinto es responsable de mantener sus precios, horarios y canchas actualizados, de prestar el servicio reservado y de hacer las devoluciones que correspondan a sus clientes.",
             "El recinto y su personal solo pueden usar los datos de los jugadores para gestionar sus reservas, torneos y clases, y deben protegerlos según la ley.",
