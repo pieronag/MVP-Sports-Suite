@@ -33,7 +33,7 @@ const getVenueImage = (venue: any) => {
   const allSports = (data.activeSports || data.sports || ["Multicancha"]) as string[];
   const s = (allSports[0] || "").toLowerCase();
   if (s.includes("padel")) return "https://images.unsplash.com/photo-1626248801379-51a0748a5f96";
-  if (s.includes("tenis")) return "https://images.unsplash.com/photo-1595435064215-68d148332009";
+  if (s.includes("tenis")) return "https://images.unsplash.com/photo-1622279457486-62dcc4a431d6";
   return "https://images.unsplash.com/photo-1574629810360-7efbbe195018";
 };
 

@@ -43,9 +43,9 @@ const processTenantData = (id: string, raw: DocumentData): Tenant => {
     const stockImages: Record<string, string> = {
         padel: 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8',
         futbol: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018',
-        tenis: 'https://images.unsplash.com/photo-1595435064215-68d148332009',
-        basketball: 'https://images.unsplash.com/photo-1544919982-b61976f0ba4a',
-        general: 'https://images.unsplash.com/photo-1595435064215-68d148332009',
+        tenis: 'https://images.unsplash.com/photo-1622279457486-62dcc4a431d6',
+        basketball: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018',
+        general: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018',
     };
     const v = normalizeVenue(id, raw);
     const sport = (v.sports[0] || 'general').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
