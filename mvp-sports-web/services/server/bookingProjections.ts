@@ -8,16 +8,20 @@ import { adminDb } from "@/services/server/firebase-admin";
 // En plan Spark no hay triggers: se recalculan desde la fuente tras cada cambio
 // (POST /api/bookings/sync), así que repetir la sincronización es inofensivo.
 
+// Fila de una reserva (campos tipados al usarse)
+type BookingRow = Record<string, unknown>;
+
 const INACTIVE = new Set(["cancelled", "rejected", "refunded"]);
 // Pagos online sin completar dejan de bloquear el horario a los 15 minutos
 const PENDING_ONLINE_TTL_MS = 15 * 60 * 1000;
 
-export function toDate(raw: any): Date | null {
+export function toDate(raw: unknown): Date | null {
   if (!raw) return null;
   if (raw instanceof Timestamp) return raw.toDate();
   if (raw instanceof Date) return raw;
-  if (typeof raw?.toDate === "function") return raw.toDate();
-  if (typeof raw?.seconds === "number") return new Date(raw.seconds * 1000);
+  const ts = raw as { toDate?: unknown; seconds?: unknown };
+  if (typeof ts.toDate === "function") return (ts.toDate as () => Date)();
+  if (typeof ts.seconds === "number") return new Date(ts.seconds * 1000);
   if (typeof raw === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw)) return new Date(`${raw}T12:00:00-03:00`);
   if (typeof raw === "string" || typeof raw === "number") {
     const d = new Date(raw);
@@ -35,14 +39,14 @@ export function operationalDay(date: Date, startTime?: string): string {
   return fmt.format(d);
 }
 
-export function slotOf(b: any): { courtId: string; day: string; time: string } | null {
+export function slotOf(b: BookingRow | null | undefined):{ courtId: string; day: string; time: string } | null {
   if (!b?.courtId || typeof b.startTime !== "string" || b.isInternalMatch) return null;
   const date = toDate(b.date);
   if (!date) return null;
   return { courtId: String(b.courtId), day: operationalDay(date, b.startTime), time: b.startTime };
 }
 
-export function blocksSlot(b: any, now = Date.now()): boolean {
+export function blocksSlot(b: BookingRow | null | undefined, now = Date.now()): boolean {
   if (!b || INACTIVE.has(String(b.status || "").toLowerCase())) return false;
   if (b.paymentStatus === "pending" && b.paymentMethod === "mercadopago") {
     const created = toDate(b.createdAt)?.getTime() || 0;
@@ -63,14 +67,14 @@ export async function rebuildCourtDay(courtId: string, day: string) {
     const s = slotOf(b);
     if (!s || s.day !== day || !blocksSlot(b, now)) continue;
     taken[s.time] = d.id;
-    tenantId = tenantId || b.tenantId || null;
+    tenantId = tenantId || (typeof b.tenantId === "string" ? b.tenantId : null);
   }
   await db.collection("court_slots").doc(`${courtId}_${day}`).set({
     courtId, tenantId, day, taken, updatedAt: FieldValue.serverTimestamp(),
   });
 }
 
-async function syncReview(bookingId: string, b: any | null) {
+async function syncReview(bookingId: string, b: BookingRow | null) {
   const ref = adminDb().collection("booking_reviews").doc(bookingId);
   const rating = Number(b?.rating) || 0;
   if (b && rating > 0 && b.tenantId) {
@@ -92,7 +96,7 @@ async function syncReview(bookingId: string, b: any | null) {
 
 // Sincroniza las proyecciones de una reserva. `prev` es el horario que tenía antes
 // de un cambio de cancha/fecha/hora (o de borrarla), para liberar el anterior.
-export async function syncBooking(bookingId: string, prev?: { courtId?: string; date?: any; startTime?: string } | null) {
+export async function syncBooking(bookingId: string, prev?: { courtId?: string; date?: unknown; startTime?: string } | null) {
   const snap = await adminDb().collection("bookings").doc(bookingId).get();
   const b = snap.exists ? snap.data() : null;
   const days = new Map<string, { courtId: string; day: string }>();
@@ -101,6 +105,6 @@ export async function syncBooking(bookingId: string, prev?: { courtId?: string; 
   const old = prev ? slotOf(prev) : null;
   if (old) days.set(`${old.courtId}_${old.day}`, old);
   await Promise.all([...days.values()].map((s) => rebuildCourtDay(s.courtId, s.day)));
-  await syncReview(bookingId, b);
+  await syncReview(bookingId, b ?? null);
   return { courtDays: [...days.keys()] };
 }

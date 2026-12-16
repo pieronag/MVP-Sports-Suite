@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { usePlayer } from "@/context/PlayerContext";
 import { useAuth } from "@/context/AuthContext";
-import { gamificationService } from "@/services/client/player/gamificationService";
+import { gamificationService, type GamificationSettings } from "@/services/client/player/gamificationService";
 import { doc, updateDoc, getDoc } from "firebase/firestore";
 import { db } from "@/services/client/firebase";
 import {
@@ -17,7 +17,8 @@ import {
 } from "@/components/player/icons";
 import { BADGE_ICONS } from "@/components/player/badgeIcons";
 
-const BADGE_DEFS: { id: string; name: string; icon: any; color: string; stat: string }[] = [
+type BadgeIcon = (typeof BADGE_ICONS)[keyof typeof BADGE_ICONS];
+const BADGE_DEFS: { id: string; name: string; icon: BadgeIcon; color: string; stat: string }[] = [
   { id: "scorer",  name: "Artillero",     icon: BADGE_ICONS.scorer, color: "#ef4444", stat: "goals" },
   { id: "playmaker", name: "Maestro",     icon: BADGE_ICONS.playmaker, color: "#8b5cf6", stat: "assists" },
   { id: "defender", name: "Muralla",      icon: BADGE_ICONS.defender, color: "#14b8a6", stat: "clean_sheets" },
@@ -73,8 +74,8 @@ export default function PerfilPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const [uploading, setUploading] = useState(false);
-  const [gamification, setGamification] = useState<any>(null);
-  const [badgeConfigs, setBadgeConfigs] = useState<Record<string, any>>({});
+  const [gamification, setGamification] = useState<GamificationSettings | null>(null);
+  const [badgeConfigs, setBadgeConfigs] = useState<Record<string, { gold?: number; silver?: number; bronze?: number }>>({});
   const [generatingCard, setGeneratingCard] = useState(false);
   const [previewUri, setPreviewUri] = useState<string | null>(null);
   const [showPreview, setShowPreview] = useState(false);
@@ -101,14 +102,14 @@ export default function PerfilPage() {
   const displayName = profile?.displayName || profile?.fullName || user?.displayName || "Jugador";
   const userEmail = profile?.email || user?.email || "";
   const photoURL = profile?.photoURL || user?.photoURL || "";
-  const city = (profile as any)?.city || "";
-  const sRaw = profile?.stats || {};
+  const city = profile?.city || "";
+  const sRaw: Record<string, number | undefined> = profile?.stats || {};
   const stats = {
-    matchesPlayed: (sRaw as any).played ?? (sRaw as any).matchesPlayed ?? 0,
-    matchesWon: (sRaw as any).won ?? (sRaw as any).matchesWon ?? 0,
-    goals: (sRaw as any).goals ?? 0,
-    assists: (sRaw as any).assists ?? 0,
-    mvps: (sRaw as any).mvp ?? (sRaw as any).mvps ?? 0,
+    matchesPlayed: sRaw.played ?? sRaw.matchesPlayed ?? 0,
+    matchesWon: sRaw.won ?? sRaw.matchesWon ?? 0,
+    goals: sRaw.goals ?? 0,
+    assists: sRaw.assists ?? 0,
+    mvps: sRaw.mvp ?? sRaw.mvps ?? 0,
   };
 
   const handlePickImage = () => fileInputRef.current?.click();
@@ -189,19 +190,19 @@ export default function PerfilPage() {
 
   const statMap: Record<string, number> = {
     goals: stats.goals, assists: stats.assists, won: stats.matchesWon, mvps: stats.mvps, played: stats.matchesPlayed,
-    clean_sheets: (sRaw as any).clean_sheets ?? 0, captain_matches: (sRaw as any).captain_matches ?? 0,
-    loyalty: (sRaw as any).loyal ?? (sRaw as any).loyalty ?? 0, clutch_goals: (sRaw as any).clutch_goals ?? 0,
-    sports_played: (sRaw as any).sports_played ?? 1, comebacks: (sRaw as any).comebacks ?? 0,
-    precision_matches: (sRaw as any).precision_matches ?? 0, tournaments_played: (sRaw as any).tournaments_played ?? 0,
-    longest_win_streak: (sRaw as any).longest_win_streak ?? (sRaw as any).win_streak ?? 0,
-    rivalries_won: (sRaw as any).rivalries_won ?? 0, morning_matches: (sRaw as any).morning_matches ?? 0,
-    night_matches: (sRaw as any).night_matches ?? 0, weekend_matches: (sRaw as any).weekend_matches ?? 0,
-    minutes_played: (sRaw as any).minutes_played ?? ((sRaw as any).played ?? 0) * 60,
-    invited_players: (sRaw as any).invited_players ?? 0,
+    clean_sheets: sRaw.clean_sheets ?? 0, captain_matches: sRaw.captain_matches ?? 0,
+    loyalty: sRaw.loyal ?? sRaw.loyalty ?? 0, clutch_goals: sRaw.clutch_goals ?? 0,
+    sports_played: sRaw.sports_played ?? 1, comebacks: sRaw.comebacks ?? 0,
+    precision_matches: sRaw.precision_matches ?? 0, tournaments_played: sRaw.tournaments_played ?? 0,
+    longest_win_streak: sRaw.longest_win_streak ?? sRaw.win_streak ?? 0,
+    rivalries_won: sRaw.rivalries_won ?? 0, morning_matches: sRaw.morning_matches ?? 0,
+    night_matches: sRaw.night_matches ?? 0, weekend_matches: sRaw.weekend_matches ?? 0,
+    minutes_played: sRaw.minutes_played ?? (sRaw.played ?? 0) * 60,
+    invited_players: sRaw.invited_players ?? 0,
   };
 
-  const position = (profile as any)?.position || "Jugador";
-  const mainSport = (profile as any)?.mainSport || "";
+  const position = profile?.position || "Jugador";
+  const mainSport = profile?.mainSport || "";
   const initials = displayName.split(" ").map((w: string) => w.charAt(0).toUpperCase()).slice(0, 2).join("");
 
   return (
@@ -371,9 +372,9 @@ export default function PerfilPage() {
       {/* Perfil público para compartir */}
       <div className="px-5 mb-4">
         <button onClick={async () => {
-          const url = `${window.location.origin}/jugador/${(profile as any)?.uid}`;
+          const url = `${window.location.origin}/jugador/${profile?.uid}`;
           const text = `Mira mi perfil en MVP Sports: ${ovr} OVR`;
-          if ((navigator as any).share) { try { await (navigator as any).share({ title: "Mi perfil MVP", text, url }); return; } catch { return; } }
+          if (navigator.share) { try { await navigator.share({ title: "Mi perfil MVP", text, url }); return; } catch { return; } }
           await navigator.clipboard?.writeText(url).catch(() => {});
           window.open(url, "_blank", "noopener");
         }} className={`w-full h-11 rounded-md text-[13px] font-semibold flex items-center justify-center gap-2 border ${isDark ? "border-white/[0.08] text-slate-200" : "border-slate-200 text-slate-700"}`}>

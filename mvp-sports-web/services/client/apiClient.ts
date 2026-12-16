@@ -6,7 +6,7 @@ export class ApiError extends Error {
   constructor(message: string, public status: number) { super(message); this.name = "ApiError"; }
 }
 
-export async function postApi<T = any>(path: string, body: unknown): Promise<T> {
+export async function postApi<T = unknown>(path: string, body: unknown): Promise<T> {
   const token = await auth.currentUser?.getIdToken().catch(() => undefined);
   const res = await fetch(path, {
     method: "POST",
@@ -20,7 +20,7 @@ export async function postApi<T = any>(path: string, body: unknown): Promise<T> 
 
 // Recalcula horarios ocupados/reseña tras escribir una reserva. No bloquea el flujo (la reserva ya se guardó),
 // pero devuelve false si falló para que la pantalla pueda avisar, y lo deja en la consola como error.
-export async function syncBookingSlots(bookingId: string, prev?: { courtId?: string; date?: any; startTime?: string } | null): Promise<boolean> {
+export async function syncBookingSlots(bookingId: string, prev?: { courtId?: string; date?: unknown; startTime?: string } | null): Promise<boolean> {
   const p = prev ? { courtId: prev.courtId, startTime: prev.startTime, date: serializeDate(prev.date) } : undefined;
   try {
     await postApi("/api/bookings/sync", { bookingId, prev: p });
@@ -31,15 +31,16 @@ export async function syncBookingSlots(bookingId: string, prev?: { courtId?: str
   }
 }
 
-function serializeDate(d: any) {
+function serializeDate(d: unknown): unknown {
   if (!d) return d;
-  if (typeof d?.toDate === "function") return d.toDate().toISOString();
   if (d instanceof Date) return d.toISOString();
-  if (typeof d?.seconds === "number") return new Date(d.seconds * 1000).toISOString();
+  const ts = d as { toDate?: () => Date; seconds?: unknown };
+  if (typeof ts.toDate === "function") return ts.toDate().toISOString();
+  if (typeof ts.seconds === "number") return new Date(ts.seconds * 1000).toISOString();
   return d;
 }
 
-export async function getApi<T = any>(path: string): Promise<T> {
+export async function getApi<T = unknown>(path: string): Promise<T> {
   const token = await auth.currentUser?.getIdToken().catch(() => undefined);
   const res = await fetch(path, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
   const data = await res.json().catch(() => ({}));

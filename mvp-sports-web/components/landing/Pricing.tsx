@@ -35,30 +35,23 @@ export default function Pricing() {
           description="Elige el plan que se ajuste a tu recinto. Precios claros, sin sorpresas. Todos incluyen panel de administración, app para jugadores y soporte técnico."
         />
 
-        <div className="flex md:grid md:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5 overflow-x-auto md:overflow-visible snap-x snap-mandatory -mx-4 px-4 pt-4 pb-4 md:mx-0 md:px-0 md:pt-0 md:pb-0 [scrollbar-width:none]">
-          {(() => {
-            const maxPrice = Math.max(0, ...plans.map(p => Number(p.price || 0)));
-            return plans.map((plan, idx) => {
-            const isElite = Number(plan.price || 0) === maxPrice && maxPrice > 0;
-            const isFree = Number(plan.price || 0) === 0;
+        <div className="flex md:grid md:grid-cols-3 md:max-w-5xl md:mx-auto gap-4 md:gap-5 overflow-x-auto md:overflow-visible snap-x snap-mandatory -mx-4 px-4 pt-4 pb-4 md:mx-0 md:px-0 md:pt-0 md:pb-0 [scrollbar-width:none]">
+          {plans.map((plan, idx) => {
+            // El plan Pro es el recomendado: es el que incluye la prueba gratis de 14 días
+            const isRecommended = plan.id === "pro";
             return (
               <div
                 key={plan.id}
                 style={{ animationDelay: `${idx * 80}ms` }}
                 className={`relative w-[84%] sm:w-[60%] md:w-auto shrink-0 snap-center rounded-md p-6 md:p-7 transition-all duration-300 group hover:-translate-y-1 flex flex-col animate-in fade-in slide-in-from-bottom-6 ${
-                  isElite
+                  isRecommended
                     ? "bg-linear-to-b from-emerald-500/15 to-slate-900 border-2 border-emerald-500/40 shadow-[0_0_40px_rgba(16,185,129,0.15)]"
                     : "bg-slate-900/50 backdrop-blur-sm border border-white/5 hover:border-white/20"
                 }`}
               >
-                {isElite && (
+                {isRecommended && (
                   <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 rounded-md bg-emerald-500 text-slate-950 text-[10px] font-black uppercase tracking-[0.2em] shadow-lg shadow-emerald-500/30">
                     Recomendado
-                  </div>
-                )}
-                {isFree && (
-                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 rounded-md bg-slate-700 text-slate-200 text-[10px] font-black uppercase tracking-[0.2em]">
-                    Gratis
                   </div>
                 )}
 
@@ -70,8 +63,8 @@ export default function Pricing() {
                     <span className="text-3xl font-black text-white font-mono">${formatPrice(plan.price)}</span>
                     <span className="text-xs text-slate-500 font-semibold">/mes</span>
                   </div>
-                  <p className={`text-[11px] font-bold tracking-wide mt-1 ${plan.commission > 0 ? "text-amber-400" : "text-emerald-400"}`}>
-                    {plan.commission > 0 ? `+ ${plan.commission}% comisión por reserva` : "Sin comisión"}
+                  <p className="text-[11px] font-bold tracking-wide mt-1 text-emerald-400">
+                    Sin comisión por reserva
                   </p>
                 </div>
 
@@ -104,19 +97,21 @@ export default function Pricing() {
                 <button
                   onClick={() => openWhatsApp(plan.name, plan.price)}
                   className={`w-full py-3.5 rounded-md text-[11px] font-black uppercase tracking-[0.15em] transition-all active:scale-[0.98] cursor-pointer ${
-                    isElite
+                    isRecommended
                       ? "bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/30 hover:bg-emerald-400"
-                      : isFree
-                      ? "bg-white/5 text-slate-300 border border-white/10 hover:bg-white/10"
                       : "bg-white/10 text-white hover:bg-white/20"
                   }`}
                 >
-                  {isFree ? "Empezar gratis" : "Contratar"}
+                  Contratar
                 </button>
               </div>
             );
-          });
-          })()}
+          })}
+        </div>
+
+        <div className="text-center mt-10 space-y-2">
+          <p className="text-sm text-slate-200 font-semibold">14 días gratis del plan Pro, sin pagar cuota.</p>
+          <p className="text-xs text-slate-400 font-medium">Garantía de 60 días: si no ahorras tiempo ni sube tu ocupación, no pagas el mes siguiente.</p>
         </div>
 
         <p className="text-center text-xs text-slate-500 font-medium mt-12 max-w-xl mx-auto leading-relaxed">

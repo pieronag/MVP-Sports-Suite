@@ -1,6 +1,6 @@
 import { cached, invalidate } from '@/services/client/player/cache';
 import { syncBookingSlots } from '@/services/client/apiClient';
-import { collection, query, where, getDocs, Timestamp, doc, getDoc, updateDoc, setDoc } from 'firebase/firestore';
+import { collection, query, where, getDocs, Timestamp, doc, getDoc, updateDoc, setDoc, type DocumentData, type QueryDocumentSnapshot } from 'firebase/firestore';
 import { db, auth } from '@/services/client/firebase';
 
 export interface Booking {
@@ -50,8 +50,8 @@ export const bookingService = {
         const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
         let bookingId = '';
         for (let i = 0; i < 6; i++) bookingId += chars.charAt(Math.floor(Math.random() * chars.length));
-        const cleanData = { ...bookingData, source: 'web_app' as const, createdAt: Timestamp.now() };
-        Object.keys(cleanData).forEach(key => (cleanData as any)[key] === undefined && delete (cleanData as any)[key]);
+        const cleanData: DocumentData = { ...bookingData, source: 'web_app' as const, createdAt: Timestamp.now() };
+        Object.keys(cleanData).forEach(key => cleanData[key] === undefined && delete cleanData[key]);
         const docRef = doc(db, 'bookings', bookingId);
         await setDoc(docRef, cleanData);
         invalidate('bookings:');
@@ -68,9 +68,9 @@ export const bookingService = {
 
     async updateBooking(bookingId: string, data: Partial<Booking>): Promise<void> {
         const ref = doc(db, 'bookings', bookingId);
-        const cleanData = { ...data };
-        Object.keys(cleanData).forEach(key => (cleanData as any)[key] === undefined && delete (cleanData as any)[key]);
-        await updateDoc(ref, cleanData as any);
+        const cleanData: DocumentData = { ...data };
+        Object.keys(cleanData).forEach(key => cleanData[key] === undefined && delete cleanData[key]);
+        await updateDoc(ref, cleanData);
         invalidate('bookings:');
         await syncBookingSlots(bookingId);
     },
@@ -95,7 +95,7 @@ export const bookingService = {
         // Sin .catch: si una lectura falla, la pantalla debe mostrar el error. Antes devolvía [] y la caché
         // guardaba "no tienes reservas" por un minuto (y con una de las dos consultas caída faltaba la mitad).
         const [snapUser, snapCreator] = await Promise.all([getDocs(qByUser), getDocs(qByCreator)]);
-        const allDocsMap = new Map<string, any>();
+        const allDocsMap = new Map<string, QueryDocumentSnapshot<DocumentData>>();
         [...snapUser.docs, ...snapCreator.docs].forEach(d => { if (!allDocsMap.has(d.id)) allDocsMap.set(d.id, d); });
         return Array.from(allDocsMap.values()).map(d => ({ id: d.id, ...d.data() } as Booking));
     },

@@ -1,7 +1,7 @@
 // mvp-sports-web/src/services/firebase.ts
 import { initializeApp, getApps, getApp } from "firebase/app";
-import { getAuth } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
+import { getAuth, connectAuthEmulator } from "firebase/auth";
+import { getFirestore, connectFirestoreEmulator } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
 import { getFunctions } from "firebase/functions";
 
@@ -20,6 +20,13 @@ const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 
 export const auth = getAuth(app);
 export const db = getFirestore(app);
+
+// Solo para capturas y pruebas locales: con NEXT_PUBLIC_USE_EMULATORS=1 se usan los emuladores locales.
+// Sin esa variable (producción) no cambia nada.
+if (process.env.NEXT_PUBLIC_USE_EMULATORS === "1") {
+  connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
+  connectFirestoreEmulator(db, "127.0.0.1", 8080);
+}
 export const storage = getStorage(app);
 export const functions = getFunctions(app, "southamerica-west1");
 export default app;

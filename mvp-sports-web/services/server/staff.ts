@@ -90,9 +90,10 @@ export async function createStaff(callerUid: string, input: StaffInput) {
   let uid: string;
   try {
     uid = (await auth.createUser({ email, password: String(input.password), displayName: fullName })).uid;
-  } catch (e: any) {
-    if (e?.code === "auth/email-already-exists") throw new StaffError("Ese correo ya tiene una cuenta en MVP Sports.", 409);
-    if (e?.code === "auth/invalid-password") throw new StaffError("La contraseña no es válida.");
+  } catch (e: unknown) {
+    const code = (e as { code?: string } | null)?.code;
+    if (code === "auth/email-already-exists") throw new StaffError("Ese correo ya tiene una cuenta en MVP Sports.", 409);
+    if (code === "auth/invalid-password") throw new StaffError("La contraseña no es válida.");
     throw e;
   }
   const db = adminDb();
@@ -151,7 +152,7 @@ export async function updateStaff(callerUid: string, staffId: string, input: Sta
 export async function deleteStaff(callerUid: string, staffId: string) {
   const { ref, staff } = await loadStaff(callerUid, staffId);
   if (staff.uid) {
-    await adminAuth().deleteUser(staff.uid).catch((e: any) => { if (e?.code !== "auth/user-not-found") throw e; });
+    await adminAuth().deleteUser(staff.uid).catch((e: unknown) => { if ((e as { code?: string } | null)?.code !== "auth/user-not-found") throw e; });
     await adminDb().collection("users").doc(staff.uid).delete();
   }
   await ref.delete();

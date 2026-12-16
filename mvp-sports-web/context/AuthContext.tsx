@@ -2,7 +2,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { normalizeRole } from "@/utils/roles";
 import { onAuthStateChanged, User } from "firebase/auth";
-import { doc, getDoc } from "firebase/firestore";
+import { doc, getDoc, type DocumentData } from "firebase/firestore";
 import { ensurePlayerDoc } from "@/services/client/accountService";
 import { auth, db } from "@/services/client/firebase";
 
@@ -13,7 +13,7 @@ interface AuthContextType {
   role: UserRole;
   loading: boolean;
   logout: () => Promise<void>;
-  firestoreUser: any;
+  firestoreUser: DocumentData | null;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -32,7 +32,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [role, setRole] = useState<UserRole>(null);
   const [loading, setLoading] = useState(true);
-  const [firestoreUser, setFirestoreUser] = useState<any>(null);
+  const [firestoreUser, setFirestoreUser] = useState<DocumentData | null>(null);
   const pathname = usePathname();
 
   useEffect(() => {
@@ -53,7 +53,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         try {
           const userDoc = await getDoc(doc(db, "users", currentUser.uid));
           let foundRole: UserRole = null;
-          let foundUser: any = null;
+          let foundUser: DocumentData | null = null;
           if (userDoc.exists()) {
             foundRole = userDoc.data().role as UserRole;
             foundUser = userDoc.data();
@@ -66,7 +66,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           foundRole = normalizeRole(foundRole) as UserRole;
           setRole(foundRole);
           setFirestoreUser(foundUser);
-        } catch (error: any) {
+        } catch (error: unknown) {
           console.error("Error buscando rol:", error);
           // Sin poder leer el rol se usa el de menor privilegio (jugador); las reglas igual protegen los datos
           setRole("player");

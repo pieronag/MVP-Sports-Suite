@@ -19,8 +19,8 @@ export const DEFAULT_SETTINGS: SettingsData = {
     corporateData: { rut: '78.392.951-1', razonSocial: 'ORION TECHNOLOGY SpA', direccion: 'San Pedro 1417, Rancagua', giro: 'Desarrollo de Software', representante: 'Representante legal', emailFacturacion: 'soporte@mvpsports.cl' },
     plans: [
         { id: 'basic', name: 'Básico', price: 24990, commission: 0, priorityScore: 30, features: {} },
-        { id: 'pro', name: 'Pro', price: 34990, commission: 0, priorityScore: 60, features: { analytics: true } },
-        { id: 'elite', name: 'Club', price: 54990, commission: 0, priorityScore: 100, features: { analytics: true, multiRecinto: true, support: true } }
+        { id: 'pro', name: 'Pro', price: 34990, commission: 0, priorityScore: 60, features: { analytics: true, marketing: true, topPosition: true } },
+        { id: 'elite', name: 'Club', price: 54990, commission: 0, priorityScore: 100, features: { analytics: true, marketing: true, topPosition: true, multiRecinto: true, support: true } }
     ],
     paymentGateways: { mercadoPago: true },
     legal: { terms: 'Términos y condiciones de uso de la plataforma...', privacy: 'Política de privacidad y tratamiento de datos...' },

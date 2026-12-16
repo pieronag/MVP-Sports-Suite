@@ -19,7 +19,7 @@ export interface EnrollmentDraft {
 }
 
 // Las clases guardan ownerId; el recinto se resuelve por tenantId (si existe) o por el dueño
-async function resolveTenantId(c: any): Promise<string | null> {
+async function resolveTenantId(c: { tenantId?: string; ownerId?: string }): Promise<string | null> {
   if (c.tenantId) return c.tenantId;
   if (!c.ownerId) return null;
   const db = adminDb();

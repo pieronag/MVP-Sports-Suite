@@ -22,7 +22,10 @@ function ensureAdmin() {
     const clientEmail = cleanVar(process.env.FIREBASE_CLIENT_EMAIL);
     const projectId = cleanVar(process.env.FIREBASE_PROJECT_ID);
 
-    if (privateKey && clientEmail && projectId) {
+    // Solo para pruebas locales: con emuladores no hacen falta credenciales reales (nunca se usa producción)
+    if (process.env.FIRESTORE_EMULATOR_HOST) {
+      initializeApp({ projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "demo-mvp" });
+    } else if (privateKey && clientEmail && projectId) {
       try {
         initializeApp({ credential: cert({ projectId, clientEmail, privateKey }) });
       } catch (e) {

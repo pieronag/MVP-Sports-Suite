@@ -40,7 +40,8 @@ export const DEFAULT_PLANS: PlanConfig[] = [
     price: 34990,
     commission: 0,
     priorityScore: 60,
-    features: { analytics: true },
+    // Pro: reportes avanzados, cupones y prioridad en búsquedas (marketing y prioridad no están en el texto de la oferta)
+    features: { analytics: true, marketing: true, topPosition: true },
   },
   {
     id: "elite",
@@ -48,7 +49,8 @@ export const DEFAULT_PLANS: PlanConfig[] = [
     price: 54990,
     commission: 0,
     priorityScore: 100,
-    features: { analytics: true, multiRecinto: true, support: true },
+    // Club: todo Pro + multisede y soporte prioritario
+    features: { analytics: true, marketing: true, topPosition: true, multiRecinto: true, support: true },
   },
 ];
 

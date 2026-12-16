@@ -7,6 +7,28 @@ import PageTitle, { Accent } from "@/components/dashboard/PageTitle";
 import { useFeedback } from "@/components/ui/Feedback";
 import { getOwnedTenantsSnap } from "@/services/client/ownedTenants";
 import { tournamentIssue } from "@/utils/tournament";
+// Torneo tal como se guarda en Firestore (campos opcionales; los numéricos pueden llegar como texto desde el formulario)
+type TournamentRow = {
+  id: string; name?: string; sport?: string; type?: string; status?: string; skillLevel?: string;
+  ownerId?: string; tenantId?: string; imageUrl?: string; logo?: string; price?: number | string;
+  maxTeams?: number | string; teamSize?: number | string; matchDuration?: number | string;
+  startTime?: string; endTime?: string; enrolledTeams?: number; prize1?: string; prize2?: string; prize3?: string;
+  registrationStartDate?: string; registrationEndDate?: string; tournamentStartDate?: string; tournamentEndDate?: string;
+  teams?: { id?: string; name?: string; registeredAt?: unknown }[];
+};
+
+// Recinto del dueño (solo lo que muestra el selector)
+type TenantOption = { id: string; name?: string };
+
+// Borrador del formulario de torneo
+type TournamentForm = {
+  name: string; imageUrl: string; imagePreview?: string; tenantId: string;
+  type: string; category: string; skillLevel: string;
+  maxTeams: number | string; price: string; registrationStartDate: string; registrationEndDate: string;
+  tournamentStartDate: string; tournamentEndDate: string; description: string; rules: string;
+  prize1: string; prize2: string; prize3: string; isHomeAway: boolean; isFinalSingleMatch: boolean; sport: string;
+  startTime: string; endTime: string; teamSize: number | string; matchDuration: number | string; contactPhone: string;
+};
 import { uploadImage } from "@/services/client/imageUpload";
 import { HugeiconsIcon } from "@hugeicons/react";
 import React, { useState, useEffect} from 'react';
@@ -45,8 +67,8 @@ export default function ChampionshipsPage() {
     const { user } = useAuth();
 
     // ESTADOS
-    const [tournaments, setTournaments] = useState<any[]>([]);
-    const [tenants, setTenants] = useState<any[]>([]);
+    const [tournaments, setTournaments] = useState<TournamentRow[]>([]);
+    const [tenants, setTenants] = useState<TenantOption[]>([]);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
 
@@ -55,10 +77,10 @@ export default function ChampionshipsPage() {
     const [isEditing, setIsEditing] = useState(false);
     const [editId, setEditId] = useState<string | null>(null);
 
-    const [fixtureFor, setFixtureFor] = useState<any>(null);
-    const [participantsModal, setParticipantsModal] = useState<any>({ isOpen: false, tournament: null });
+    const [fixtureFor, setFixtureFor] = useState<TournamentRow | null>(null);
+    const [participantsModal, setParticipantsModal] = useState<{ isOpen: boolean; tournament: TournamentRow | null }>({ isOpen: false, tournament: null });
 
-    const INITIAL_FORM_STATE = {
+    const INITIAL_FORM_STATE: TournamentForm = {
         name: '', imageUrl: '', imagePreview: '', tenantId: '',
         type: 'liga', category: 'libre', skillLevel: 'todo_competidor',
         maxTeams: 16, price: '', registrationStartDate: '', registrationEndDate: '',
@@ -79,9 +101,9 @@ export default function ChampionshipsPage() {
             const snapT = await getOwnedTenantsSnap(user.uid);
             const myTenantIds = new Set(snapT.docs.map(d => d.id));
             const snap = await getDocs(collection(db, "tournaments"));
-            const list = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter((t: any) => t.ownerId === user.uid || myTenantIds.has(t.tenantId));
+            const list = snap.docs.map(d => ({ id: d.id, ...d.data() } as TournamentRow)).filter((t) => t.ownerId === user.uid || myTenantIds.has(t.tenantId ?? ""));
             setTournaments(list);
-            setTenants(snapT.docs.map(d => ({ id: d.id, ...d.data() })));
+            setTenants(snapT.docs.map(d => ({ id: d.id, ...d.data() } as TenantOption)));
         } catch (e) { console.error(e); } finally { setLoading(false); }
     };
 
@@ -116,7 +138,7 @@ export default function ChampionshipsPage() {
                 enrolledTeams: isEditing ? (tournaments.find(t => t.id === editId)?.enrolledTeams || 0) : 0,
                 status: isEditing ? (tournaments.find(t => t.id === editId)?.status || 'upcoming') : 'upcoming'
             };
-            delete (payload as any).imagePreview;
+            delete payload.imagePreview;
 
             if (isEditing) await updateDoc(doc(db, "tournaments", editId!), payload);
             else await addDoc(collection(db, "tournaments"), { ...payload, createdAt: serverTimestamp(), isVisibleInApp: true });
@@ -135,9 +157,9 @@ export default function ChampionshipsPage() {
         } catch { addToast("Error al eliminar", 'error'); }
     };
 
-    const handleOpenEdit = (t: any) => {
+    const handleOpenEdit = (t: TournamentRow) => {
         setFormData({
-            ...INITIAL_FORM_STATE, ...t,
+            ...INITIAL_FORM_STATE, ...(t as Partial<TournamentForm>),
             price: t.price?.toString() || '',
             imagePreview: t.imageUrl || ''
         });
@@ -155,7 +177,7 @@ export default function ChampionshipsPage() {
     };
 
     // FIXTURE ACTIONS
-    const handleOpenFixture = (t: any) => setFixtureFor(t);
+    const handleOpenFixture = (t: TournamentRow) => setFixtureFor(t);
 
     const sportCfg = getSportConfig(formData.sport);
 
@@ -178,7 +200,7 @@ export default function ChampionshipsPage() {
                 <TarjetaKpi label="Torneos" value={tournaments.length.toString()} sub="Competiciones" icon={<HugeiconsIcon icon={TrophyIcon} />} />
                 <TarjetaKpi label="Activos" value={tournaments.filter(t => t.status === 'active').length.toString()} sub="En curso" icon={<HugeiconsIcon icon={PlayCircleIcon} />} />
                 <TarjetaKpi label="Equipos" value={tournaments.reduce((acc, t) => acc + (t.teams?.length || 0), 0).toString()} sub="Participantes" icon={<HugeiconsIcon icon={UserGroupIcon} />} />
-                <TarjetaKpi label="Potencial" value={`$${formatCLP(tournaments.reduce((acc, t) => acc + (t.maxTeams * (t.price || 0)), 0))}`} sub="Ingresos proyectados" icon={<HugeiconsIcon icon={MoneyBag01Icon} />} />
+                <TarjetaKpi label="Potencial" value={`$${formatCLP(tournaments.reduce((acc, t) => acc + (Number(t.maxTeams ?? 0) * Number(t.price || 0)), 0))}`} sub="Ingresos proyectados" icon={<HugeiconsIcon icon={MoneyBag01Icon} />} />
             </div>
 
             {/* LISTADO */}
@@ -400,7 +422,7 @@ export default function ChampionshipsPage() {
                                     </div>
                                     <InputGroupPremium label="Recinto" type="select" value={formData.tenantId} onChange={(e: any) => setFormData({ ...formData, tenantId: e.target.value })} icon={<HugeiconsIcon icon={Building01Icon} className="w-4 h-4" />}>
                                         <option value="">SELECCIONAR...</option>
-                                        {tenants.map(t => <option key={t.id} value={t.id}>{t.name.toUpperCase()}</option>)}
+                                        {tenants.map(t => <option key={t.id} value={t.id}>{(t.name ?? "").toUpperCase()}</option>)}
                                     </InputGroupPremium>
                                     <InputGroupPremium label="Formato Principal" type="select" value={formData.type} onChange={(e: any) => setFormData({ ...formData, type: e.target.value })} icon={<HugeiconsIcon icon={BarChartIcon} className="w-4 h-4" />}>
                                         <option value="liga">LIGA (ROUND ROBIN)</option>

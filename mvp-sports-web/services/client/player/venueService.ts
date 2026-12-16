@@ -1,5 +1,5 @@
 import { cached } from '@/services/client/player/cache';
-import { collection, query, where, getDocs, documentId, doc, getDoc, orderBy } from 'firebase/firestore';
+import { collection, query, where, getDocs, documentId, doc, getDoc, orderBy, type DocumentData } from 'firebase/firestore';
 import { db } from '@/services/client/firebase';
 import { postApi } from '@/services/client/apiClient';
 import { normalizeVenue } from '@/utils/venueModel';
@@ -12,12 +12,13 @@ export interface Tenant {
     phone?: string;
     instagram?: string;
     whatsapp?: string;
-    coordinates?: { lat: number; lng: number; [key: string]: any };
+    coordinates?: { lat: number; lng: number };
     imageUrl?: string;
     rating?: number;
     sports?: string[];
     pricing?: Record<string, Record<string, number>>;
-    location?: any;
+    location?: unknown;
+    priorityScore?: number;
     openingHours?: string;
     amenities?: string[];
     gallery?: string[];
@@ -25,7 +26,7 @@ export interface Tenant {
     features?: { seo?: boolean; topPosition?: boolean; ads?: boolean; analytics?: boolean; marketing?: boolean; support?: boolean; api?: boolean; multiRecinto?: boolean };
     openTime?: string;
     closeTime?: string;
-    schedule?: any;
+    schedule?: unknown;
     paymentApiActive?: boolean;
     transbankCommerceCode?: string;
 }
@@ -38,7 +39,7 @@ export interface Court {
     price?: number;
 }
 
-const processTenantData = (id: string, raw: any): Tenant => {
+const processTenantData = (id: string, raw: DocumentData): Tenant => {
     const stockImages: Record<string, string> = {
         padel: 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8',
         futbol: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018',
@@ -74,7 +75,7 @@ export const venueService = {
         return querySnapshot.docs
             .filter(doc => normalizeVenue(doc.id, doc.data()).state === 'active')
             .map(doc => processTenantData(doc.id, doc.data()))
-            .sort((a, b) => ((b.features?.topPosition ? 1 : 0) - (a.features?.topPosition ? 1 : 0)) || ((b as any).priorityScore ?? 10) - ((a as any).priorityScore ?? 10));
+            .sort((a, b) => ((b.features?.topPosition ? 1 : 0) - (a.features?.topPosition ? 1 : 0)) || (b.priorityScore ?? 10) - (a.priorityScore ?? 10));
     },
 
     async getVenueById(tenantId: string): Promise<Tenant | null> {

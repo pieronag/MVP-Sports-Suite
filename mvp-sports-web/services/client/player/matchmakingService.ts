@@ -1,4 +1,4 @@
-import { collection, query, where, getDocs, addDoc, doc, updateDoc, orderBy, onSnapshot, Timestamp } from 'firebase/firestore';
+import { collection, query, where, getDocs, addDoc, doc, updateDoc, orderBy, onSnapshot, Timestamp, type DocumentData } from 'firebase/firestore';
 import { db } from '@/services/client/firebase';
 import { canonicalSport } from '@/utils/sports';
 
@@ -66,7 +66,7 @@ export const matchmakingService = {
         const q = query(ref, ...conditions);
         const snap = await getDocs(q);
         return snap.docs.map(d => ({ id: d.id, ...d.data() } as MatchEntry))
-            .sort((a, b) => ((b.createdAt as any)?.seconds || 0) - ((a.createdAt as any)?.seconds || 0));
+            .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
     },
 
     async getPlayersAvailable(sport?: string, position?: string): Promise<MatchEntry[]> {
@@ -76,7 +76,7 @@ export const matchmakingService = {
         const q = query(ref, ...conditions);
         const snap = await getDocs(q);
         let results = snap.docs.map(d => ({ id: d.id, ...d.data() } as MatchEntry))
-            .sort((a, b) => ((b.createdAt as any)?.seconds || 0) - ((a.createdAt as any)?.seconds || 0));
+            .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
         if (position) results = results.filter(r => r.position === position);
         return results;
     },
@@ -95,7 +95,7 @@ export const matchmakingService = {
     }, userId: string): Promise<string> {
         const mine = await getDocs(query(collection(db, 'matchmaking'), where('userId', '==', userId), where('teamId', '==', data.teamId), where('status', '==', 'active')));
         if (!mine.empty) throw new Error('Este equipo ya está publicado');
-        const clean: any = { type: 'team', teamId: data.teamId, teamName: data.teamName, sport: canonicalSport(data.sport), memberCount: data.memberCount, userId, status: 'active', createdAt: Timestamp.now() };
+        const clean: DocumentData = { type: 'team', teamId: data.teamId, teamName: data.teamName, sport: canonicalSport(data.sport), memberCount: data.memberCount, userId, status: 'active', createdAt: Timestamp.now() };
         if (data.teamImageUrl) clean.teamImageUrl = data.teamImageUrl;
         if (data.description) clean.description = data.description;
         if (data.region) clean.region = data.region;
@@ -112,7 +112,7 @@ export const matchmakingService = {
     }): Promise<string> {
         const mine = await getDocs(query(collection(db, 'matchmaking'), where('userId', '==', data.userId), where('type', '==', 'player'), where('status', '==', 'active')));
         if (!mine.empty) throw new Error('Ya tienes tu disponibilidad publicada');
-        const clean: any = {
+        const clean: DocumentData = {
             type: 'player',
             userId: data.userId,
             displayName: data.displayName,
@@ -136,7 +136,7 @@ export const matchmakingService = {
     async publishNeed(data: { userId: string; displayName: string; photoURL?: string; sport: string; bookingId: string; tenantName: string; courtName: string; day: string; startTime: string; needed: number; communes?: string[] }): Promise<string> {
         const mine = await getDocs(query(collection(db, 'matchmaking'), where('userId', '==', data.userId), where('bookingId', '==', data.bookingId), where('status', '==', 'active')));
         if (!mine.empty) { await updateDoc(mine.docs[0].ref, { needed: data.needed }); return mine.docs[0].id; }
-        const clean: any = { type: 'need', status: 'active', createdAt: Timestamp.now(), ...data };
+        const clean: DocumentData = { type: 'need', status: 'active', createdAt: Timestamp.now(), ...data };
         Object.keys(clean).forEach((k) => clean[k] === undefined && delete clean[k]);
         return (await addDoc(collection(db, 'matchmaking'), clean)).id;
     },
@@ -161,7 +161,7 @@ export const matchmakingService = {
     },
 
     async updateEntry(entryId: string, data: Partial<{ sport: string; sports: string[]; description: string; position: string }>): Promise<void> {
-        const clean: any = {};
+        const clean: DocumentData = {};
         if (data.description !== undefined) clean.description = data.description;
         if (data.sport !== undefined) clean.sport = canonicalSport(data.sport);
         if (data.sports !== undefined) clean.sports = [...new Set(data.sports.map(canonicalSport))];
@@ -198,7 +198,7 @@ export const matchmakingService = {
         const all = [...snap1.docs, ...snap2.docs].map(d => ({ id: d.id, ...d.data() } as Challenge));
         const seen = new Set<string>();
         return all.filter(c => { if (seen.has(c.id)) return false; seen.add(c.id); return true; })
-            .sort((a, b) => ((b.updatedAt as any)?.seconds || 0) - ((a.updatedAt as any)?.seconds || 0));
+            .sort((a, b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0));
     },
 
     async acceptChallenge(challengeId: string): Promise<void> {
@@ -232,7 +232,7 @@ export const matchmakingService = {
         const q = query(ref, ...conditions);
         return onSnapshot(q, (snap) => {
             const entries = snap.docs.map(d => ({ id: d.id, ...d.data() } as MatchEntry))
-                .sort((a, b) => ((b.createdAt as any)?.seconds || 0) - ((a.createdAt as any)?.seconds || 0));
+                .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
             callback(entries);
         });
     },
@@ -244,7 +244,7 @@ export const matchmakingService = {
         const q = query(ref, ...conditions);
         return onSnapshot(q, (snap) => {
             const entries = snap.docs.map(d => ({ id: d.id, ...d.data() } as MatchEntry))
-                .sort((a, b) => ((b.createdAt as any)?.seconds || 0) - ((a.createdAt as any)?.seconds || 0));
+                .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
             callback(entries);
         });
     },
@@ -267,7 +267,7 @@ export const matchmakingService = {
             const all = [...snap1Cache, ...snap2Cache];
             const seen = new Set<string>();
             callback(all.filter(c => { if (seen.has(c.id)) return false; seen.add(c.id); return true; })
-                .sort((a, b) => ((b.updatedAt as any)?.seconds || 0) - ((a.updatedAt as any)?.seconds || 0)));
+                .sort((a, b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0)));
         };
         const unsub1 = onSnapshot(q1, (snap) => { snap1Cache = snap.docs.map(d => ({ id: d.id, ...d.data() } as Challenge)); merge(); });
         const unsub2 = onSnapshot(q2, (snap) => { snap2Cache = snap.docs.map(d => ({ id: d.id, ...d.data() } as Challenge)); merge(); });

@@ -183,7 +183,11 @@ export interface CardData {
 
 // GET/POST a Mercado Pago que falla de verdad: antes un corte de red o un 5xx se leía como "sin cliente" o
 // "sin tarjetas", y el jugador veía un formulario vacío en vez de un aviso de que no se pudo consultar.
-async function mpJson(url: string, init: RequestInit, what: string): Promise<any> {
+// Respuesta de Mercado Pago sin forma fija: cada llamada la valida al usarla
+type MpAccount = { id?: unknown; tags?: unknown; site_id?: unknown };
+type MpPaymentResponse = { id?: string | number; status?: string; status_detail?: string; message?: string; error?: string; cause?: unknown; three_ds_info?: { external_resource_url?: string; creq?: string } };
+
+async function mpJson(url: string, init: RequestInit, what: string): Promise<unknown> {
   let resp: Response;
   try { resp = await fetch(url, init); }
   catch (e) { console.error(`MP ${what}: sin conexión`, e); throw new PaymentError("No pudimos conectar con Mercado Pago. Intenta de nuevo.", 503); }
@@ -203,10 +207,10 @@ async function mpCustomerId(accessToken: string, tenantId: string, uid: string, 
   if (saved) return saved;
   if (!email) return null;
   const headers = { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` };
-  const found = await mpJson(`${MP_API}/v1/customers/search?email=${encodeURIComponent(email)}`, { headers }, "buscar cliente");
+  const found = (await mpJson(`${MP_API}/v1/customers/search?email=${encodeURIComponent(email)}`, { headers }, "buscar cliente")) as { results?: { id?: string }[] } | null;
   let id: string | null = found?.results?.[0]?.id || null;
   if (!id && create) {
-    const made = await mpJson(`${MP_API}/v1/customers`, { method: "POST", headers, body: JSON.stringify({ email }) }, "crear cliente");
+    const made = (await mpJson(`${MP_API}/v1/customers`, { method: "POST", headers, body: JSON.stringify({ email }) }, "crear cliente")) as { id?: string } | null;
     id = made?.id || null;
   }
   if (id) await ref.set({ customerId: id, uid, tenantId, updatedAt: new Date() }, { merge: true });
@@ -225,7 +229,7 @@ export async function getCardSetup(uid: string, email: string, tenantId: string)
   let cardsIds: string[] = [];
   if (customerId) {
     const cards = await mpJson(`${MP_API}/v1/customers/${customerId}/cards`, { headers: { Authorization: `Bearer ${accessToken}` } }, "tarjetas guardadas");
-    if (Array.isArray(cards)) cardsIds = cards.map((c: any) => String(c.id));
+    if (Array.isArray(cards)) cardsIds = cards.map((c: { id?: unknown }) => String(c.id));
   }
   // RUT del perfil (Ajustes) para precargarlo en el Brick: sin puntos ni guion
   const user = (await db.collection("users").doc(uid).get()).data() || {};
@@ -238,8 +242,9 @@ const testAccountCache = new Map<string, boolean>();
 async function isTestSeller(accessToken: string): Promise<boolean> {
   if (testAccountCache.has(accessToken)) return testAccountCache.get(accessToken)!;
   // Si no se puede consultar, no se guarda en caché: se reintenta en el próximo pago
-  const me: any = await mpJson(`${MP_API}/users/me`, { headers: { Authorization: `Bearer ${accessToken}` } }, "cuenta del vendedor");
-  const isTest = Array.isArray(me?.tags) && me.tags.includes("test_user");
+  const me = (await mpJson(`${MP_API}/users/me`, { headers: { Authorization: `Bearer ${accessToken}` } }, "cuenta del vendedor")) as MpAccount | null;
+  const tags = me?.tags;
+  const isTest = Array.isArray(tags) && tags.includes("test_user");
   console.info("MP vendedor", JSON.stringify({ id: me?.id, test: isTest, site: me?.site_id }));
   testAccountCache.set(accessToken, isTest);
   return isTest;
@@ -280,7 +285,7 @@ export async function chargeCard(params: Parameters<typeof createPaymentRecord>[
       metadata: { payment_record_id: payRef.id, tenant_id: params.tenantId, booking_id: params.bookingId },
     }),
   });
-  const mp: any = await resp.json();
+  const mp = (await resp.json()) as MpPaymentResponse;
   if (!resp.ok || !mp?.id) {
     console.error("MP /v1/payments", resp.status, JSON.stringify({ message: mp?.message, error: mp?.error, cause: mp?.cause }).slice(0, 500));
     await payRef.update({ status: "error", error: String(mp?.message || resp.status), updatedAt: new Date() });

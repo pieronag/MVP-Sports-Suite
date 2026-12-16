@@ -39,7 +39,7 @@ export async function buildRegistration(uid: string, tournamentId: string, teamI
   const reg = registrationState(t);
   if (reg === "closed") throw new PaymentError("Las inscripciones están cerradas");
   if (reg === "not_open") throw new PaymentError("Las inscripciones aún no abren");
-  const teams: any[] = t.teams || [];
+  const teams: { id?: string }[] = t.teams || [];
   if (teams.some((x) => x.id === teamId)) throw new PaymentError("Tu equipo ya está inscrito", 409);
   if (t.maxTeams && teams.length >= Number(t.maxTeams)) throw new PaymentError("No quedan cupos", 409);
 
@@ -72,7 +72,7 @@ export async function commitRegistration(
   const regRef = db.collection("tournament_registrations").doc(draft.regId);
   const tRef = db.collection("tournaments").doc(draft.tournamentId);
   const [reg, tSnap] = await Promise.all([tx.get(regRef), tx.get(tRef)]);
-  const teams: any[] = tSnap.data()?.teams || [];
+  const teams: { id?: string }[] = tSnap.data()?.teams || [];
   const alreadyIn = teams.some((x) => x.id === draft.teamId);
   // El cupo se revisa dentro de la transacción: dos equipos a la vez por el último cupo ya no lo sobrepasan
   const maxTeams = Number(tSnap.data()?.maxTeams) || 0;
