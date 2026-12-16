@@ -10,9 +10,9 @@ const trustPoints = ["Pagas con Mercado Pago", "Confirmación al instante", "Ent
 // Capturas reales de la app con datos de prueba (se regeneran con scripts/capture-landing.cjs)
 const APP_SHOT = { width: 390, height: 844 };
 const APP_SCREENS = [
-  { src: "/landing/app-recinto.webp", alt: "Recinto en la app de MVP Sports con sus canchas y horarios disponibles" },
-  { src: "/landing/app-reservas.webp", alt: "Lista de reservas del jugador en la app de MVP Sports" },
-  { src: "/landing/app-ticket.webp", alt: "Ticket de reserva en la app de MVP Sports con el código QR para entrar al recinto" },
+  { src: "/landing/app-recinto-hd.webp", alt: "Recinto en la app de MVP Sports con sus canchas y horarios disponibles" },
+  { src: "/landing/app-reservas-hd.webp", alt: "Lista de reservas del jugador en la app de MVP Sports" },
+  { src: "/landing/app-ticket-hd.webp", alt: "Ticket de reserva en la app de MVP Sports con el código QR para entrar al recinto" },
 ];
 
 export default function Hero({ onRegisterClick }: { onRegisterClick: () => void }) {
@@ -82,7 +82,7 @@ export default function Hero({ onRegisterClick }: { onRegisterClick: () => void 
           </div>
 
           {/* RIGHT — captura real de la app en un celular */}
-          <div className="relative animate-in fade-in slide-in-from-bottom-8 duration-700 stagger-2 py-6 lg:rotate-[3deg]">
+          <div className="relative animate-in fade-in slide-in-from-bottom-8 duration-700 stagger-2 py-6">{/* Vertical, sin rotar: rotarlo remuestrea los píxeles y la captura pierde nitidez */}
             <PhoneMockup
               screens={APP_SCREENS}
               width={APP_SHOT.width}
