@@ -76,7 +76,8 @@ async function main() {
     await page.waitForTimeout(2500); // datos y animaciones de entrada
     await clean(page);
     const png = await page.screenshot();
-    await sharp(png).resize({ width: 780 }).webp({ quality: 90 }).toFile(path.join(path.dirname(OUT), s.name));
+    // Resolución completa (1170px = 390 @3x) y sin pérdida: el texto de la UI debe verse nítido en pantallas retina
+    await sharp(png).webp({ lossless: true }).toFile(path.join(path.dirname(OUT), s.name));
     console.log("Captura lista:", s.name);
   }
   await browser.close();

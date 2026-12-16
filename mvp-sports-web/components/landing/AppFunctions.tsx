@@ -1,4 +1,5 @@
 import SectionHeading from "./SectionHeading";
+import PhotoBand from "./PhotoBand";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   FlashIcon,
@@ -56,6 +57,13 @@ export default function AppFunctions({ onRegisterClick }: { onRegisterClick: () 
             description="Ve qué canchas están libres cerca de ti, reserva en segundos y paga online. Menos mensajes, más partidos."
           />
         </div>
+
+        <PhotoBand
+          src="/landing/jugador-celular.webp"
+          alt="Jugador reservando una cancha desde el celular en la banca, junto a su bolso y botella"
+          caption="Reservas la próxima mientras te amarras los zapatos."
+          focus="center 60%"
+        />
 
         <div className="grid grid-cols-1 md:grid-cols-6 lg:grid-cols-12 gap-3 md:gap-4 lg:auto-rows-[150px]">
           {/* Reservas */}

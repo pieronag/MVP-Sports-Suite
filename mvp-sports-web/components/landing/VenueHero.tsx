@@ -10,11 +10,11 @@ export default function VenueHero() {
   return (
     <section className="relative min-h-[88vh] flex items-center overflow-hidden pt-32 md:pt-36 pb-16">
       <Image
-        src="/landing/futbolito-noche.webp"
+        src="/landing/hero-recintos.webp"
         alt=""
         fill
         priority
-        quality={90}
+        quality={95}
         sizes="100vw"
         className="object-cover object-center opacity-70"
       />

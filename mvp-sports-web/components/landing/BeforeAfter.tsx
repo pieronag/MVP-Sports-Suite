@@ -70,7 +70,7 @@ export default function BeforeAfter() {
                     src={p.src}
                     alt={p.alt}
                     fill
-                    quality={90}
+                    quality={95}
                     sizes="(min-width: 768px) 50vw, 100vw"
                     className={`object-cover ${p.focus}`}
                   />

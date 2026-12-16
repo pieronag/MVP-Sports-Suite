@@ -5,7 +5,7 @@ import SectionHeading from "./SectionHeading";
 
 const featured = [
   { name: "Futbolito", kicker: "Pasto sintético · noche", src: "/landing/futbolito-noche.webp", alt: "Cancha de futbolito iluminada de noche", accent: "text-lime-400" },
-  { name: "Pádel", kicker: "Canchas de vidrio", src: "/landing/padel.webp", alt: "Cancha de pádel con paletas junto a la red al atardecer", accent: "text-blue-400" },
+  { name: "Pádel", kicker: "Canchas de vidrio", src: "/landing/padel-jugadores.webp", alt: "Cancha de pádel con paletas junto a la red al atardecer", accent: "text-blue-400" },
 ];
 
 const sports = [
@@ -36,7 +36,7 @@ export default function SupportedSports() {
           {featured.map((f) => (
             <figure key={f.name} className="relative overflow-hidden rounded-md border border-white/10 aspect-video group">
               <Image
-                quality={90}
+                quality={95}
                 src={f.src}
                 alt={f.alt}
                 fill

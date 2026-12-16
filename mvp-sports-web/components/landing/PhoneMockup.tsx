@@ -65,9 +65,9 @@ export default function PhoneMockup({ screens, width, height }: Props) {
                 src={s.src}
                 alt={s.alt}
                 fill
-                quality={90}
+                // Sin reprocesar: el archivo ya viene a 1170px sin pérdida, así el texto de la app se ve nítido
+                unoptimized
                 priority={i === 0}
-                sizes="290px"
                 className="phone-screen object-cover object-top"
                 style={{
                   animationDuration: `${cycle}s`,

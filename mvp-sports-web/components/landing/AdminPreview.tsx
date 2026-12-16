@@ -1,5 +1,6 @@
 "use client";
 import SectionHeading from "./SectionHeading";
+import PhotoBand from "./PhotoBand";
 import WhatsappLogo from "../icons/WhatsappLogo";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
@@ -63,6 +64,13 @@ export default function AdminPreview({ onRegisterClick }: { onRegisterClick: () 
             description="Reservas, cobros online, personal y los números del negocio en un solo panel. Cuota mensual fija, sin comisión por reserva y 14 días gratis para probarlo."
           />
         </div>
+
+        <PhotoBand
+          src="/landing/panel-recinto.webp"
+          alt="Recepción de un recinto validando con una tablet el QR del celular de un jugador"
+          caption="El jugador muestra su QR, recepción lo valida y entra a la cancha."
+          focus="center 45%"
+        />
 
         <div className="grid grid-cols-1 md:grid-cols-6 lg:grid-cols-12 gap-3 md:gap-4 lg:auto-rows-[150px]">
           {/* Finanzas */}
